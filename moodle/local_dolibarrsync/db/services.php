@@ -1,0 +1,45 @@
+<?php
+// Déclaration des fonctions externes exposées par local_dolibarrsync
+// et du service web dédié à Dolibarr.
+
+defined('MOODLE_INTERNAL') || die();
+
+$functions = [
+    'local_dolibarrsync_get_platform_capabilities' => [
+        'classname'   => 'local_dolibarrsync\external\get_platform_capabilities',
+        'methodname'  => 'execute',
+        'description' => 'Détecte la présence d\'IOMAD et retourne la version du plugin et les fonctionnalités disponibles.',
+        'type'        => 'read',
+        'ajax'        => false,
+    ],
+    'local_dolibarrsync_get_course_catalog' => [
+        'classname'   => 'local_dolibarrsync\external\get_course_catalog',
+        'methodname'  => 'execute',
+        'description' => 'Liste les cours disponibles avec catégorie, résumé, image et, si IOMAD, informations de company/licences.',
+        'type'        => 'read',
+        'ajax'        => false,
+    ],
+    'local_dolibarrsync_enrol_user' => [
+        'classname'   => 'local_dolibarrsync\external\enrol_user',
+        'methodname'  => 'execute',
+        'description' => 'Crée l\'utilisateur si besoin, crée/récupère le groupe, inscrit avec dates de début/fin et ajoute au groupe, en une seule transaction.',
+        'type'        => 'write',
+        'ajax'        => false,
+    ],
+    'local_dolibarrsync_get_enrolment_status' => [
+        'classname'   => 'local_dolibarrsync\external\get_enrolment_status',
+        'methodname'  => 'execute',
+        'description' => 'Retourne le statut d\'inscription et de complétion d\'un utilisateur sur un cours.',
+        'type'        => 'read',
+        'ajax'        => false,
+    ],
+];
+
+$services = [
+    'Dolibarr Sync Service' => [
+        'functions'       => array_keys($functions),
+        'restrictedusers' => 1,
+        'enabled'         => 1,
+        'shortname'       => 'dolibarrsync',
+    ],
+];
