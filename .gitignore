@@ -8,9 +8,10 @@
 config.local.php
 **/conf.php
 
-# Builds / archives générées
+# Builds / archives générées (sauf le zip du plugin Moodle volontairement embarqué)
 *.zip
-/dolibarr/gestionformation/moodle_plugin/*.zip
+!/dolibarr/gestionformation/moodle_plugin/current/*.zip
+/dist/
 
 # Fichiers système
 .DS_Store
