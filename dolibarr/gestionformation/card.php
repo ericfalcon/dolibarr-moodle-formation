@@ -5,7 +5,20 @@
  * presentiel pur ne l'affiche même pas en saisie obligatoire.
  */
 
-require '../main.inc.php';
+// Chargement de main.inc.php avec repli multi-niveaux (cf. list.php).
+$res = 0;
+if (!$res && file_exists('../main.inc.php')) {
+    $res = @include '../main.inc.php';
+}
+if (!$res && file_exists('../../main.inc.php')) {
+    $res = @include '../../main.inc.php';
+}
+if (!$res && file_exists('../../../main.inc.php')) {
+    $res = @include '../../../main.inc.php';
+}
+if (!$res) {
+    die('Impossible de charger main.inc.php');
+}
 dol_include_once('/gestionformation/class/formation.class.php');
 
 global $db, $langs, $user, $conf;
