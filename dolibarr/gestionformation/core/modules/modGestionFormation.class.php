@@ -41,7 +41,9 @@ class modGestionFormation extends DolibarrModules
         $this->dirs = ['/gestionformation/temp'];
 
         // Config page.
-        $this->config_page_url = ['admin/setup.php@gestionformation'];
+        // Convention Dolibarr : le nom de fichier SANS préfixe "admin/",
+        // Dolibarr le résout automatiquement vers /gestionformation/admin/setup.php
+        $this->config_page_url = ['setup.php@gestionformation'];
 
         $this->depends = [];
         $this->requiredby = [];
