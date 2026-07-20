@@ -1,39 +1,39 @@
-<?php
-// Fichier de langue français du module gestionformation
+# Fichier de langue français du module gestionformation
+# Format Dolibarr : Clef=Valeur (une par ligne, PAS du PHP)
 
-$langs['GestionFormation'] = 'Gestion de formations';
-$langs['GestionFormationDescription'] = 'Catalogue de formations (présentiel, distanciel, mixte), sessions, séances, inscriptions et synchronisation Moodle/IOMAD';
+GestionFormation=Gestion de formations
+GestionFormationDescription=Catalogue de formations (présentiel, distanciel, mixte), sessions, séances, inscriptions et synchronisation Moodle/IOMAD
 
-$langs['GestionFormationSetup'] = 'Configuration de la synchronisation Moodle';
-$langs['Setup'] = 'Configurer';
-$langs['MoodleUrl'] = 'URL de l\'instance Moodle';
-$langs['MoodleToken'] = 'Token du service web (local_dolibarrsync)';
-$langs['TestConnection'] = 'Tester la connexion';
-$langs['ConnectionSuccess'] = 'Connexion réussie';
-$langs['ConnectionFailed'] = 'Échec de la connexion : vérifiez l\'URL et le token';
-$langs['IomadDetected'] = 'IOMAD détecté sur cette instance Moodle';
-$langs['IomadNotDetected'] = 'Moodle standard (IOMAD non détecté)';
-$langs['MoodlePluginVersion'] = 'Version du plugin Moodle installé';
-$langs['DownloadMoodlePlugin'] = 'Télécharger le plugin Moodle';
-$langs['PluginUpdateAvailable'] = 'Une nouvelle version du plugin Moodle est disponible';
-$langs['PluginUpToDate'] = 'Plugin Moodle à jour';
+GestionFormationSetup=Configuration de la synchronisation Moodle
+Setup=Configurer
+MoodleUrl=URL de l'instance Moodle
+MoodleToken=Token du service web (local_dolibarrsync)
+TestConnection=Tester la connexion
+ConnectionSuccess=Connexion réussie
+ConnectionFailed=Échec de la connexion : vérifiez l'URL et le token
+IomadDetected=IOMAD détecté sur cette instance Moodle
+IomadNotDetected=Moodle standard (IOMAD non détecté)
+MoodlePluginVersion=Version du plugin Moodle installé
+DownloadMoodlePlugin=Télécharger le plugin Moodle
+PluginUpdateAvailable=Une nouvelle version du plugin Moodle est disponible
+PluginUpToDate=Plugin Moodle à jour
 
-$langs['HowToCreateMoodleToken'] = 'Comment créer le token du service web Moodle';
-$langs['TokenStep1'] = 'Sur Moodle : Administration du site → Serveur → Services web → Activer les services web (case à cocher).';
-$langs['TokenStep2'] = 'Toujours dans Serveur → Services web → Gérer les protocoles → activer le protocole REST.';
-$langs['TokenStep3'] = 'Créer un compte utilisateur dédié (ex. "dolibarr_sync"), sans droit administrateur, avec un mot de passe robuste.';
-$langs['TokenStep4'] = 'Administration du site → Serveur → Services web → Services externes → Ajouter → créer un service nommé "Dolibarr Sync Service", en y ajoutant uniquement les 4 fonctions local_dolibarrsync_*.';
-$langs['TokenStep5'] = 'Administration du site → Serveur → Services web → Gérer les tokens → Ajouter → sélectionner l\'utilisateur dédié et le service "Dolibarr Sync Service".';
-$langs['TokenStep6'] = 'Copier le token généré (chaîne longue affichée une seule fois) et le coller ci-dessus dans le champ Token, puis Enregistrer.';
-$langs['TokenStep7'] = 'Cliquer sur "Tester la connexion" ci-dessus : le résultat doit afficher la version de Moodle et si IOMAD est détecté.';
+HowToCreateMoodleToken=Comment créer le token du service web Moodle
+TokenStep1=Sur Moodle : Administration du site -> Serveur -> Services web -> Activer les services web (case à cocher)
+TokenStep2=Toujours dans Serveur -> Services web -> Gérer les protocoles -> activer le protocole REST
+TokenStep3=Créer un compte utilisateur dédié (ex. "dolibarr_sync"), sans droit administrateur, avec un mot de passe robuste
+TokenStep4=Administration du site -> Serveur -> Services web -> Services externes -> Ajouter -> créer un service nommé "Dolibarr Sync Service", en y ajoutant uniquement les 4 fonctions local_dolibarrsync_*
+TokenStep5=Administration du site -> Serveur -> Services web -> Gérer les tokens -> Ajouter -> sélectionner l'utilisateur dédié et le service "Dolibarr Sync Service"
+TokenStep6=Copier le token généré (chaîne longue affichée une seule fois) et le coller ci-dessus dans le champ Token, puis Enregistrer
+TokenStep7=Cliquer sur "Tester la connexion" ci-dessus : le résultat doit afficher la version de Moodle et si IOMAD est détecté
 
-$langs['Formation'] = 'Formation';
-$langs['Formations'] = 'Formations';
-$langs['NewFormation'] = 'Nouvelle formation';
-$langs['ModalitePresentiel'] = 'Présentiel';
-$langs['ModaliteDistanciel'] = 'Distanciel';
-$langs['ModaliteMixte'] = 'Mixte';
-$langs['MoodleCourseId'] = 'Cours Moodle associé';
-$langs['LeaveEmptyIfNotApplicable'] = 'Laisser vide si non applicable';
-$langs['Modalite'] = 'Modalité';
-$langs['Duree'] = 'Durée';
+Formation=Formation
+Formations=Formations
+NewFormation=Nouvelle formation
+ModalitePresentiel=Présentiel
+ModaliteDistanciel=Distanciel
+ModaliteMixte=Mixte
+MoodleCourseId=Cours Moodle associé
+LeaveEmptyIfNotApplicable=Laisser vide si non applicable
+Modalite=Modalité
+Duree=Durée
