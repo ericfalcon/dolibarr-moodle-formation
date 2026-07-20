@@ -108,7 +108,22 @@ if ($action == 'testconnection') {
     }
 }
 
-print '<p style="margin-top: 15px;">' . $langs->trans('DownloadMoodlePlugin') . ' — <em>(à venir : zip embarqué versionné, cf. section 5.7 du cahier des charges)</em></p>';
+print '<p style="margin-top: 15px;">' . $langs->trans('DownloadMoodlePlugin') . ' — <em>(zip embarqué, bouton à activer dans une itération suivante — en attendant, récupérer le zip depuis le dépôt : dolibarr/gestionformation/moodle_plugin/current/)</em></p>';
+print '</div>';
+
+// Notice pas-à-pas de création du token Moodle, pour ne pas dépendre
+// d'une documentation externe. Affichée directement dans l'écran de config.
+print '<br><div class="fichecenter">';
+print '<h3>' . $langs->trans('HowToCreateMoodleToken') . '</h3>';
+print '<ol>';
+print '<li>' . $langs->trans('TokenStep1') . '</li>';
+print '<li>' . $langs->trans('TokenStep2') . '</li>';
+print '<li>' . $langs->trans('TokenStep3') . '</li>';
+print '<li>' . $langs->trans('TokenStep4') . '</li>';
+print '<li>' . $langs->trans('TokenStep5') . '</li>';
+print '<li>' . $langs->trans('TokenStep6') . '</li>';
+print '<li>' . $langs->trans('TokenStep7') . '</li>';
+print '</ol>';
 print '</div>';
 
 llxFooter();
