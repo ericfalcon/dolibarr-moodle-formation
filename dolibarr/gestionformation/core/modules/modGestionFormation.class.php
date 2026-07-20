@@ -69,8 +69,55 @@ class modGestionFormation extends DolibarrModules
         $this->rights[$r][3] = 0;
         $this->rights[$r][4] = 'admin_sync';
 
-        // Menus (complétés au fil du développement : catalogue, sessions, admin).
+        // Menus : entrée principale "Formations" (top menu) + sous-menu "Liste" et "Nouvelle formation".
         $this->menu = [];
+        $r = 0;
+
+        $this->menu[$r] = [
+            'fk_menu'  => '',
+            'type'     => 'top',
+            'titre'    => 'GestionFormation',
+            'prefix'   => img_picto('', 'generic', 'class="paddingright pictofixedwidth"'),
+            'mainmenu' => 'gestionformation',
+            'url'      => '/gestionformation/list.php',
+            'langs'    => 'gestionformation@gestionformation',
+            'position' => 100,
+            'enabled'  => '$conf->gestionformation->enabled',
+            'perms'    => '$user->hasRight("gestionformation", "lire")',
+            'target'   => '',
+            'user'     => 2,
+        ];
+        $r++;
+
+        $this->menu[$r] = [
+            'fk_menu'  => 'fk_mainmenu=gestionformation',
+            'type'     => 'left',
+            'titre'    => 'Formations',
+            'mainmenu' => 'gestionformation',
+            'leftmenu' => 'gestionformation_list',
+            'url'      => '/gestionformation/list.php',
+            'langs'    => 'gestionformation@gestionformation',
+            'position' => 101,
+            'enabled'  => '$conf->gestionformation->enabled',
+            'perms'    => '$user->hasRight("gestionformation", "lire")',
+            'target'   => '',
+            'user'     => 2,
+        ];
+        $r++;
+
+        $this->menu[$r] = [
+            'fk_menu'  => 'fk_mainmenu=gestionformation,fk_leftmenu=gestionformation_list',
+            'type'     => 'left',
+            'titre'    => 'NewFormation',
+            'mainmenu' => 'gestionformation',
+            'url'      => '/gestionformation/card.php?action=create',
+            'langs'    => 'gestionformation@gestionformation',
+            'position' => 102,
+            'enabled'  => '$conf->gestionformation->enabled',
+            'perms'    => '$user->hasRight("gestionformation", "creer")',
+            'target'   => '',
+            'user'     => 2,
+        ];
     }
 
     public function init($options = '')
