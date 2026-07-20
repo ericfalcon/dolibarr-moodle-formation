@@ -1,0 +1,25 @@
+# Dépendances
+/vendor/
+/node_modules/
+
+# Fichiers de configuration sensibles (tokens, credentials)
+*.env
+.env.*
+config.local.php
+**/conf.php
+
+# Builds / archives générées
+*.zip
+/dolibarr/gestionformation/moodle_plugin/*.zip
+
+# Fichiers système
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# Logs
+*.log
