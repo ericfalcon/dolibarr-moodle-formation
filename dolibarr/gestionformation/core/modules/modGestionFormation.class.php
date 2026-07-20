@@ -124,6 +124,11 @@ class modGestionFormation extends DolibarrModules
 
     public function init($options = '')
     {
+        // Charge et exécute les fichiers llx_*.sql / llx_*.key.sql du dossier sql/
+        // (création de la table llx_formation notamment). Sans cet appel,
+        // le module s'active mais les tables ne sont jamais créées.
+        $this->_load_tables('/gestionformation/sql/');
+
         $sql = [];
         return $this->_init($sql, $options);
     }
