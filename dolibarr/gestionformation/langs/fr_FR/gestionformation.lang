@@ -1,0 +1,24 @@
+<?php
+// Fichier de langue français du module gestionformation
+
+$langs['GestionFormation'] = 'Gestion de formations';
+$langs['GestionFormationDescription'] = 'Catalogue de formations (présentiel, distanciel, mixte), sessions, séances, inscriptions et synchronisation Moodle/IOMAD';
+
+$langs['GestionFormationSetup'] = 'Configuration de la synchronisation Moodle';
+$langs['MoodleUrl'] = 'URL de l\'instance Moodle';
+$langs['MoodleToken'] = 'Token du service web (local_dolibarrsync)';
+$langs['TestConnection'] = 'Tester la connexion';
+$langs['ConnectionSuccess'] = 'Connexion réussie';
+$langs['ConnectionFailed'] = 'Échec de la connexion : vérifiez l\'URL et le token';
+$langs['IomadDetected'] = 'IOMAD détecté sur cette instance Moodle';
+$langs['IomadNotDetected'] = 'Moodle standard (IOMAD non détecté)';
+$langs['MoodlePluginVersion'] = 'Version du plugin Moodle installé';
+$langs['DownloadMoodlePlugin'] = 'Télécharger le plugin Moodle';
+$langs['PluginUpdateAvailable'] = 'Une nouvelle version du plugin Moodle est disponible';
+$langs['PluginUpToDate'] = 'Plugin Moodle à jour';
+
+$langs['Formation'] = 'Formation';
+$langs['Formations'] = 'Formations';
+$langs['ModalitePresentiel'] = 'Présentiel';
+$langs['ModaliteDistanciel'] = 'Distanciel';
+$langs['ModaliteMixte'] = 'Mixte';
