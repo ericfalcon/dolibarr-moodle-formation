@@ -1,0 +1,87 @@
+<?php
+/**
+ * Déclaration du module Dolibarr "gestionformation".
+ * Pilotage du catalogue de formations (présentiel / distanciel / mixte),
+ * sessions, séances, inscriptions, émargement et synchronisation Moodle/IOMAD.
+ */
+
+include_once DOL_DOCUMENT_ROOT . '/core/modules/DolibarrModules.class.php';
+
+class modGestionFormation extends DolibarrModules
+{
+    public function __construct($db)
+    {
+        global $langs, $conf;
+
+        $this->db = $db;
+
+        // Identifiant unique du module (à réserver sur wiki.dolibarr.org avant publication).
+        $this->numero = 500500;
+
+        $this->rights_class = 'gestionformation';
+        $this->family = 'hr'; // formation / ressources humaines
+        $this->module_position = '90';
+
+        $this->name = preg_replace('/^mod/i', '', get_class($this));
+        $this->description = "Gestion de formations (présentiel, distanciel, mixte) avec synchronisation optionnelle Moodle/IOMAD";
+        $this->descriptionlong = "Catalogue de formations, sessions, séances, inscriptions, émargement présentiel et synchronisation avec Moodle ou IOMAD pour la partie e-learning.";
+
+        $this->editor_name = 'Eric Falcon';
+        $this->editor_url = 'https://passionanimation.fr';
+
+        $this->version = '0.1.0';
+        $this->const_name = 'MAIN_MODULE_' . strtoupper($this->name);
+
+        $this->picto = 'generic';
+
+        // Tables SQL créées par le module.
+        $this->module_parts = [];
+
+        // Répertoires de données.
+        $this->dirs = ['/gestionformation/temp'];
+
+        // Config page.
+        $this->config_page_url = ['admin/setup.php@gestionformation'];
+
+        $this->depends = [];
+        $this->requiredby = [];
+        $this->conflictwith = [];
+        $this->langfiles = ['gestionformation@gestionformation'];
+
+        // Permissions.
+        $this->rights = [];
+        $r = 0;
+
+        $this->rights[$r][0] = $this->numero . '01';
+        $this->rights[$r][1] = 'Consulter les formations et sessions';
+        $this->rights[$r][3] = 0;
+        $this->rights[$r][4] = 'lire';
+        $r++;
+
+        $this->rights[$r][0] = $this->numero . '02';
+        $this->rights[$r][1] = 'Créer/modifier les formations, sessions et inscriptions';
+        $this->rights[$r][3] = 0;
+        $this->rights[$r][4] = 'creer';
+        $r++;
+
+        $this->rights[$r][0] = $this->numero . '03';
+        $this->rights[$r][1] = 'Administrer la synchronisation Moodle/IOMAD (config, tokens, suppression)';
+        $this->rights[$r][3] = 0;
+        $this->rights[$r][4] = 'admin_sync';
+
+        // Menus (complétés au fil du développement : catalogue, sessions, admin).
+        $this->menu = [];
+    }
+
+    public function init($options = '')
+    {
+        $sql = [];
+        return $this->_init($sql, $options);
+    }
+
+    public function remove($options = '')
+    {
+        $sql = [];
+        return $this->_remove($sql, $options);
+    }
+}
