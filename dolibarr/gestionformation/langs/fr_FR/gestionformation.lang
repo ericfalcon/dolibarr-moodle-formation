@@ -19,6 +19,11 @@ $langs['PluginUpToDate'] = 'Plugin Moodle à jour';
 
 $langs['Formation'] = 'Formation';
 $langs['Formations'] = 'Formations';
+$langs['NewFormation'] = 'Nouvelle formation';
 $langs['ModalitePresentiel'] = 'Présentiel';
 $langs['ModaliteDistanciel'] = 'Distanciel';
 $langs['ModaliteMixte'] = 'Mixte';
+$langs['MoodleCourseId'] = 'Cours Moodle associé';
+$langs['LeaveEmptyIfNotApplicable'] = 'Laisser vide si non applicable';
+$langs['Modalite'] = 'Modalité';
+$langs['Duree'] = 'Durée';
