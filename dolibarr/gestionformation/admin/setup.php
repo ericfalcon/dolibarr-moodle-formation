@@ -7,6 +7,7 @@
 
 require '../../../main.inc.php';
 require_once DOL_DOCUMENT_ROOT . '/core/lib/admin.lib.php';
+dol_include_once('/gestionformation/class/moodleapi.class.php');
 
 global $db, $langs, $user, $conf;
 
@@ -29,6 +30,17 @@ if ($action == 'update') {
     setEventMessages($langs->trans('SetupSaved'), null);
     header('Location: setup.php');
     exit;
+}
+
+// Test de connexion : appel réel à local_dolibarrsync_get_platform_capabilities.
+$capabilities = null;
+$capabilitiesError = null;
+if ($action == 'testconnection') {
+    $moodleapi = new MoodleApi($db);
+    $capabilities = $moodleapi->getPlatformCapabilities();
+    if ($capabilities === false) {
+        $capabilitiesError = $moodleapi->error;
+    }
 }
 
 $page_name = $langs->trans('GestionFormationSetup');
@@ -57,12 +69,32 @@ print '<div class="center"><br><input type="submit" class="button button-save" v
 print '</form>';
 
 // Bloc de test de connexion / détection de capacités.
-// L'appel réel à local_dolibarrsync_get_platform_capabilities et le
-// téléchargement versionné du plugin seront branchés dans une itération
-// suivante (classe class/moodleapi.class.php à écrire).
 print '<br><div class="fichecenter">';
 print '<h3>' . $langs->trans('TestConnection') . '</h3>';
-print '<p>' . $langs->trans('DownloadMoodlePlugin') . ' — <em>(à venir : bouton de test + zip embarqué)</em></p>';
+
+print '<form method="POST" action="' . $_SERVER['PHP_SELF'] . '">';
+print '<input type="hidden" name="token" value="' . newToken() . '">';
+print '<input type="hidden" name="action" value="testconnection">';
+print '<input type="submit" class="button" value="' . $langs->trans('TestConnection') . '">';
+print '</form>';
+
+if ($action == 'testconnection') {
+    if ($capabilitiesError) {
+        print '<div class="error" style="margin-top: 10px;">' . dol_escape_htmltag($capabilitiesError) . '</div>';
+    } elseif (is_array($capabilities)) {
+        print '<table class="noborder centpercent" style="margin-top: 10px;">';
+        print '<tr class="oddeven"><td>' . $langs->trans('ConnectionSuccess') . '</td><td>'
+            . ($capabilities['has_iomad'] ? $langs->trans('IomadDetected') : $langs->trans('IomadNotDetected'))
+            . '</td></tr>';
+        print '<tr class="oddeven"><td>Moodle</td><td>' . dol_escape_htmltag($capabilities['moodle_release']) . '</td></tr>';
+        print '<tr class="oddeven"><td>' . $langs->trans('MoodlePluginVersion') . '</td><td>'
+            . dol_escape_htmltag($capabilities['plugin_version']) . '</td></tr>';
+        print '<tr class="oddeven"><td>Features</td><td>' . implode(', ', array_map('dol_escape_htmltag', $capabilities['features'])) . '</td></tr>';
+        print '</table>';
+    }
+}
+
+print '<p style="margin-top: 15px;">' . $langs->trans('DownloadMoodlePlugin') . ' — <em>(à venir : zip embarqué versionné, cf. section 5.7 du cahier des charges)</em></p>';
 print '</div>';
 
 llxFooter();
