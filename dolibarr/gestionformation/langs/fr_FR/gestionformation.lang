@@ -22,6 +22,7 @@ HowToCreateMoodleToken=Comment créer le token du service web Moodle
 TokenStep1=Sur Moodle : Administration du site -> Serveur -> Services web -> Activer les services web (case à cocher)
 TokenStep2=Toujours dans Serveur -> Services web -> Gérer les protocoles -> activer le protocole REST
 TokenStep3=Créer un compte utilisateur dédié (ex. "dolibarr_sync"), sans droit administrateur, avec un mot de passe robuste
+TokenStep3b=Créer un rôle personnalisé (Administration du site -> Utilisateurs -> Permissions -> Définir les rôles -> Ajouter un rôle), contexte "Système", avec les capacités : moodle/course:view, enrol/manual:enrol, report/completion:view, moodle/course:managegroups. Puis l'attribuer au compte dédié via Attribuer des rôles système.
 TokenStep4=Administration du site -> Serveur -> Services web -> Services externes -> Ajouter -> créer un service nommé "Dolibarr Sync Service", en y ajoutant uniquement les 4 fonctions local_dolibarrsync_*
 TokenStep5=Administration du site -> Serveur -> Services web -> Gérer les tokens -> Ajouter -> sélectionner l'utilisateur dédié et le service "Dolibarr Sync Service"
 TokenStep6=Copier le token généré (chaîne longue affichée une seule fois) et le coller ci-dessus dans le champ Token, puis Enregistrer

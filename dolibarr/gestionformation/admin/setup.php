@@ -119,6 +119,7 @@ print '<ol>';
 print '<li>' . $langs->trans('TokenStep1') . '</li>';
 print '<li>' . $langs->trans('TokenStep2') . '</li>';
 print '<li>' . $langs->trans('TokenStep3') . '</li>';
+print '<li>' . $langs->trans('TokenStep3b') . '</li>';
 print '<li>' . $langs->trans('TokenStep4') . '</li>';
 print '<li>' . $langs->trans('TokenStep5') . '</li>';
 print '<li>' . $langs->trans('TokenStep6') . '</li>';
