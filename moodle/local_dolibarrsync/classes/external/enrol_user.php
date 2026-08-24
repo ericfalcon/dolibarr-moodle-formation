@@ -67,8 +67,7 @@ class enrol_user extends \external_api {
             }
 
             // 2. Groupe : recherche par nom sur ce cours, création sinon.
-            $groupid = self::get_or_create_group($params['courseid'], $params['groupname']);
-            $groupcreated = !groups_is_member($groupid, $user->id); // approximation avant ajout
+            [$groupid, $groupcreated] = self::get_or_create_group($params['courseid'], $params['groupname']);
 
             // 3. Inscription manuelle avec dates.
             $course = get_course($params['courseid']);
@@ -133,19 +132,21 @@ class enrol_user extends \external_api {
 
     /**
      * Recherche un groupe par nom sur le cours, le crée s'il n'existe pas.
+     * @return array{0:int,1:bool} [groupid, groupcreated]
      */
-    private static function get_or_create_group(int $courseid, string $groupname): int {
+    private static function get_or_create_group(int $courseid, string $groupname): array {
         global $DB;
 
         $existing = $DB->get_record('groups', ['courseid' => $courseid, 'name' => $groupname]);
         if ($existing) {
-            return (int) $existing->id;
+            return [(int) $existing->id, false];
         }
 
         $group = new \stdClass();
         $group->courseid = $courseid;
         $group->name = $groupname;
-        return groups_create_group($group);
+        $newgroupid = groups_create_group($group);
+        return [$newgroupid, true];
     }
 
     /**
