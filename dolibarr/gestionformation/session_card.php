@@ -42,13 +42,63 @@ $enrolresult = null;
 
 // Ajout d'une inscription.
 if ($action == 'addinscription' && $user->hasRight('gestionformation', 'creer')) {
+    require_once DOL_DOCUMENT_ROOT . '/contact/class/contact.class.php';
+
     $inscription = new FormationInscription($db);
     $inscription->fk_session = $session->id;
-    $inscription->fk_contact = GETPOST('fk_contact', 'int') ?: null;
-    $inscription->email = GETPOST('email', 'alpha');
-    $inscription->firstname = GETPOST('firstname', 'alpha');
-    $inscription->lastname = GETPOST('lastname', 'alpha');
     $inscription->statut = 'inscrit';
+
+    $selectedcontactid = GETPOST('fk_contact', 'int');
+    $wantcreatecontact = GETPOST('create_contact', 'alpha') ? true : false;
+    $identityerror = false;
+
+    if (!empty($selectedcontactid)) {
+        // Contact Dolibarr existant, choisi via la recherche : c'est lui
+        // qui fait foi pour l'identité (email/prénom/nom), pas une
+        // ressaisie manuelle qui pourrait diverger de sa fiche.
+        $existingcontact = new Contact($db);
+        if ($existingcontact->fetch($selectedcontactid) > 0) {
+            $inscription->fk_contact = $existingcontact->id;
+            $inscription->email = $existingcontact->email;
+            $inscription->firstname = $existingcontact->firstname;
+            $inscription->lastname = $existingcontact->lastname;
+        } else {
+            setEventMessages($langs->trans('ErrorRecordNotFound'), null, 'errors');
+            $identityerror = true;
+        }
+    } else {
+        $inscription->email = GETPOST('email', 'alpha');
+        $inscription->firstname = GETPOST('firstname', 'alpha');
+        $inscription->lastname = GETPOST('lastname', 'alpha');
+
+        if (empty($inscription->email)) {
+            setEventMessages($langs->trans('EmailRequiredIfNoContact'), null, 'errors');
+            $identityerror = true;
+        }
+
+        if (!$identityerror && $wantcreatecontact) {
+            // Création réelle d'un contact Dolibarr (pas juste une ligne
+            // locale au module) : socid=0 = contact indépendant, non
+            // rattaché à une société (fonctionnalité standard Dolibarr).
+            $newcontact = new Contact($db);
+            $newcontact->lastname = $inscription->lastname;
+            $newcontact->firstname = $inscription->firstname;
+            $newcontact->email = $inscription->email;
+            $newcontact->socid = 0;
+
+            $contactresult = $newcontact->create($user);
+            if ($contactresult > 0) {
+                $inscription->fk_contact = $newcontact->id;
+                setEventMessages($langs->trans('ContactCreated'), null);
+            } else {
+                // Échec de création du contact : on prévient mais on
+                // n'empêche pas l'inscription de continuer sans lien.
+                setEventMessages($newcontact->error, $newcontact->errors, 'warnings');
+            }
+        }
+    }
+
+    if (!$identityerror) {
 
     // Si la formation a une composante e-learning, on appelle réellement
     // l'API Moodle. Le nom de groupe est généré automatiquement à partir
@@ -103,6 +153,7 @@ if ($action == 'addinscription' && $user->hasRight('gestionformation', 'creer'))
             setEventMessages($inscription->error, $inscription->errors, 'errors');
         }
     }
+    } // fin if (!$identityerror)
 }
 
 llxHeader('', $langs->trans('Session'));
@@ -161,14 +212,54 @@ if ($user->hasRight('gestionformation', 'creer')) {
         print '<p class="opacitymedium">' . $langs->trans('LocalOnlyNoMoodleCall') . '</p>';
     }
 
+    // Recherche d'un contact Dolibarr existant (nom, prénom ou email).
+    // Simple aller-retour GET, sans JS : pas de dépendance à un widget
+    // ajax pour rester robuste sur toutes les versions de Dolibarr.
+    $contactsearch = GETPOST('contact_search', 'alpha');
+    $contactresults = [];
+    if (!empty($contactsearch)) {
+        $sql = 'SELECT rowid, firstname, lastname, email FROM ' . MAIN_DB_PREFIX . 'socpeople';
+        $sql .= " WHERE (lastname LIKE '%" . $db->escape($contactsearch) . "%'";
+        $sql .= " OR firstname LIKE '%" . $db->escape($contactsearch) . "%'";
+        $sql .= " OR email LIKE '%" . $db->escape($contactsearch) . "%')";
+        $sql .= ' AND entity IN (' . getEntity('contact') . ')';
+        $sql .= ' ORDER BY lastname ASC LIMIT 20';
+        $resql = $db->query($sql);
+        if ($resql) {
+            while ($obj = $db->fetch_object($resql)) {
+                $contactresults[$obj->rowid] = trim($obj->lastname . ' ' . $obj->firstname) . ($obj->email ? ' (' . $obj->email . ')' : '');
+            }
+        }
+    }
+
+    print '<form method="GET" action="' . $_SERVER['PHP_SELF'] . '" style="margin-bottom: 10px;">';
+    print '<input type="hidden" name="id" value="' . $session->id . '">';
+    print '<input type="text" name="contact_search" placeholder="' . $langs->trans('SearchContact') . '" value="' . dol_escape_htmltag($contactsearch) . '">';
+    print ' <input type="submit" class="button smallpaddingimp" value="' . $langs->trans('Search') . '">';
+    print '</form>';
+
     print '<form method="POST" action="' . $_SERVER['PHP_SELF'] . '?id=' . $session->id . '">';
     print '<input type="hidden" name="token" value="' . newToken() . '">';
     print '<input type="hidden" name="action" value="addinscription">';
 
     print '<table class="border centpercent">';
-    print '<tr><td class="titlefield fieldrequired">Email</td><td><input type="email" name="email" class="minwidth300" required></td></tr>';
-    print '<tr><td class="fieldrequired">' . $langs->trans('Firstname') . '</td><td><input type="text" name="firstname" required></td></tr>';
-    print '<tr><td class="fieldrequired">' . $langs->trans('Lastname') . '</td><td><input type="text" name="lastname" required></td></tr>';
+
+    if (!empty($contactresults)) {
+        print '<tr><td class="titlefield">' . $langs->trans('ExistingContact') . '</td><td>';
+        print '<select name="fk_contact">';
+        print '<option value="">-- ' . $langs->trans('NewContact') . ' --</option>';
+        foreach ($contactresults as $cid => $clabel) {
+            print '<option value="' . $cid . '">' . dol_escape_htmltag($clabel) . '</option>';
+        }
+        print '</select>';
+        print '</td></tr>';
+        print '<tr><td colspan="2" class="opacitymedium">' . $langs->trans('OrFillManually') . '</td></tr>';
+    }
+
+    print '<tr><td class="titlefield">Email</td><td><input type="email" name="email" class="minwidth300"></td></tr>';
+    print '<tr><td>' . $langs->trans('Firstname') . '</td><td><input type="text" name="firstname"></td></tr>';
+    print '<tr><td>' . $langs->trans('Lastname') . '</td><td><input type="text" name="lastname"></td></tr>';
+    print '<tr><td>' . $langs->trans('CreateDolibarrContact') . '</td><td><input type="checkbox" name="create_contact" value="1"> <span class="opacitymedium">' . $langs->trans('CreateDolibarrContactHelp') . '</span></td></tr>';
     print '</table>';
 
     print '<div class="center"><br><input type="submit" class="button button-save" value="' . $langs->trans('AddInscription') . '"></div>';

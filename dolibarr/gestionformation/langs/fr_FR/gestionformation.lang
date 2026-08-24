@@ -82,3 +82,19 @@ StatutPresent=Présent
 StatutAbsent=Absent
 StatutAbandon=Abandon
 StatutTermine=Terminé
+
+SearchContact=Rechercher un contact (nom, prénom, email)
+Search=Rechercher
+ExistingContact=Contact existant
+NewContact=Nouveau contact
+OrFillManually=Ou saisir manuellement ci-dessous :
+CreateDolibarrContact=Créer un contact Dolibarr
+CreateDolibarrContactHelp=Crée une vraie fiche Contact dans Dolibarr avec ces informations, en plus de l'inscription
+ContactCreated=Contact Dolibarr créé
+EmailRequiredIfNoContact=Email obligatoire si aucun contact existant n'est sélectionné
+
+Product=Produit
+NoProductLinked=Aucun produit lié
+ProductNotFound=Produit introuvable
+CreateLinkedProduct=Créer la fiche produit service
+ProductCreated=Fiche produit service créée et liée à la formation

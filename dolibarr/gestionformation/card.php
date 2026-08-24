@@ -73,6 +73,36 @@ if ($action == 'update' && $user->hasRight('gestionformation', 'creer')) {
     }
 }
 
+// Création de la fiche produit service associée (pour vendre la formation).
+// N'écrase jamais un fk_product déjà renseigné.
+if ($action == 'createproduct' && $user->hasRight('gestionformation', 'creer') && empty($object->fk_product)) {
+    require_once DOL_DOCUMENT_ROOT . '/product/class/product.class.php';
+
+    $product = new Product($db);
+    $product->ref = $object->ref;
+    $product->label = $object->label;
+    $product->description = $object->description;
+    $product->type = Product::TYPE_SERVICE;
+    $product->status = 1;   // à vendre
+    $product->status_buy = 0; // pas à acheter
+
+    $result = $product->create($user);
+    if ($result > 0) {
+        $object->fk_product = $product->id;
+        $result2 = $object->update($user);
+        if ($result2 > 0) {
+            setEventMessages($langs->trans('ProductCreated'), null);
+        } else {
+            setEventMessages($object->error, $object->errors, 'errors');
+        }
+    } else {
+        setEventMessages($product->error, $product->errors, 'errors');
+    }
+
+    header('Location: card.php?id=' . $object->id);
+    exit;
+}
+
 llxHeader('', $langs->trans('Formation'));
 
 if ($action == 'create') {
@@ -137,9 +167,30 @@ if ($action == 'create') {
     print '<tr><td>' . $langs->trans('MoodleCourseId') . '</td><td>' . ($object->fk_moodle_course ?: '<span class="opacitymedium">' . $langs->trans('None') . '</span>') . '</td></tr>';
     print '<tr><td>' . $langs->trans('Duree') . '</td><td>' . dol_escape_htmltag($object->duree) . '</td></tr>';
     print '<tr><td>' . $langs->trans('Description') . '</td><td>' . dol_htmlentitiesbr($object->description) . '</td></tr>';
+
+    print '<tr><td>' . $langs->trans('Product') . '</td><td>';
+    if (!empty($object->fk_product)) {
+        require_once DOL_DOCUMENT_ROOT . '/product/class/product.class.php';
+        $linkedproduct = new Product($db);
+        if ($linkedproduct->fetch($object->fk_product) > 0) {
+            print $linkedproduct->getNomUrl(1);
+            print ' — ' . price($linkedproduct->price) . ' ' . $conf->currency;
+        } else {
+            print '<span class="opacitymedium">' . $langs->trans('ProductNotFound') . '</span>';
+        }
+    } else {
+        print '<span class="opacitymedium">' . $langs->trans('NoProductLinked') . '</span>';
+    }
+    print '</td></tr>';
+
     print '</table>';
 
-    print '<div class="tabsAction"><a class="butAction" href="session.php?id=' . $object->id . '">' . $langs->trans('Sessions') . '</a></div>';
+    print '<div class="tabsAction">';
+    print '<a class="butAction" href="session.php?id=' . $object->id . '">' . $langs->trans('Sessions') . '</a>';
+    if (empty($object->fk_product) && $user->hasRight('gestionformation', 'creer')) {
+        print '<a class="butAction" href="' . $_SERVER['PHP_SELF'] . '?id=' . $object->id . '&action=createproduct&token=' . newToken() . '">' . $langs->trans('CreateLinkedProduct') . '</a>';
+    }
+    print '</div>';
 } else {
     header('Location: list.php');
     exit;
