@@ -83,6 +83,29 @@ if ($action == 'update' && $user->hasRight('gestionformation', 'creer')) {
     }
 }
 
+// Test d'inscription réelle via local_dolibarrsync_enrol_user.
+// Écran minimal en attendant l'infrastructure complète Sessions/Séances/
+// Inscriptions (cahier des charges section 4) : sert à valider que
+// l'appel enrol_user fonctionne réellement (création groupe + dates).
+$enrolresult = null;
+if ($action == 'enrol' && $user->hasRight('gestionformation', 'creer')) {
+    dol_include_once('/gestionformation/class/moodleapi.class.php');
+
+    $enrolcourseid = GETPOST('enrol_courseid', 'int');
+    $enrolemail = GETPOST('enrol_email', 'alpha');
+    $enrolfirstname = GETPOST('enrol_firstname', 'alpha');
+    $enrollastname = GETPOST('enrol_lastname', 'alpha');
+    $enrolgroupname = GETPOST('enrol_groupname', 'alpha');
+    $enroltimestart = GETPOST('enrol_timestart', 'alpha') ? dol_stringtotime(GETPOST('enrol_timestart', 'alpha')) : 0;
+    $enroltimeend = GETPOST('enrol_timeend', 'alpha') ? dol_stringtotime(GETPOST('enrol_timeend', 'alpha')) : 0;
+
+    $moodleapi = new MoodleApi($db);
+    $enrolresult = $moodleapi->enrolUser($enrolcourseid, $enrolemail, $enrolfirstname, $enrollastname, $enrolgroupname, $enroltimestart, $enroltimeend);
+    if ($enrolresult === false) {
+        $enrolresult = ['success' => false, 'message' => $moodleapi->error];
+    }
+}
+
 llxHeader('', $langs->trans('Formation'));
 
 if ($action == 'create') {
@@ -149,6 +172,51 @@ if ($action == 'create') {
     print '<tr><td>' . $langs->trans('Duree') . '</td><td>' . dol_escape_htmltag($object->duree) . '</td></tr>';
     print '<tr><td>' . $langs->trans('Description') . '</td><td>' . dol_htmlentitiesbr($object->description) . '</td></tr>';
     print '</table>';
+
+    // Formulaire de test d'inscription réelle, uniquement si un cours
+    // Moodle est rattaché à cette formation.
+    if (!empty($object->fk_moodle_course)) {
+        require_once DOL_DOCUMENT_ROOT . '/core/class/html.form.class.php';
+        $form = new Form($db);
+
+        print '<br><div class="fichecenter">';
+        print '<h3>' . $langs->trans('TestEnrolUser') . '</h3>';
+        print '<p class="opacitymedium">' . $langs->trans('TestEnrolUserHelp') . '</p>';
+
+        print '<form method="POST" action="' . $_SERVER['PHP_SELF'] . '?id=' . $object->id . '">';
+        print '<input type="hidden" name="token" value="' . newToken() . '">';
+        print '<input type="hidden" name="action" value="enrol">';
+        print '<input type="hidden" name="enrol_courseid" value="' . (int) $object->fk_moodle_course . '">';
+
+        print '<table class="border centpercent">';
+        print '<tr><td class="titlefield fieldrequired">Email</td><td><input type="email" name="enrol_email" class="minwidth300" required></td></tr>';
+        print '<tr><td class="fieldrequired">' . $langs->trans('Firstname') . '</td><td><input type="text" name="enrol_firstname" required></td></tr>';
+        print '<tr><td class="fieldrequired">' . $langs->trans('Lastname') . '</td><td><input type="text" name="enrol_lastname" required></td></tr>';
+        print '<tr><td class="fieldrequired">' . $langs->trans('GroupName') . '</td><td><input type="text" name="enrol_groupname" value="Session_' . dol_print_date(dol_now(), '%Y-%m') . '" required></td></tr>';
+        print '<tr><td>' . $langs->trans('DateStart') . '</td><td>' . $form->selectDate('', 'enrol_timestart', 0, 0, 1, '', 1, 0) . '</td></tr>';
+        print '<tr><td>' . $langs->trans('DateEnd') . '</td><td>' . $form->selectDate('', 'enrol_timeend', 0, 0, 1, '', 1, 0) . '</td></tr>';
+        print '</table>';
+
+        print '<div class="center"><br><input type="submit" class="button" value="' . $langs->trans('TestEnrolUser') . '"></div>';
+        print '</form>';
+
+        if ($enrolresult !== null) {
+            print '<div style="margin-top: 15px;">';
+            if (!empty($enrolresult['success'])) {
+                print '<div class="ok">' . dol_escape_htmltag($enrolresult['message'])
+                    . ' — userid=' . (int) $enrolresult['userid']
+                    . ($enrolresult['usercreated'] ? ' (' . $langs->trans('UserCreated') . ')' : '')
+                    . ', groupid=' . (int) $enrolresult['groupid']
+                    . ($enrolresult['groupcreated'] ? ' (' . $langs->trans('GroupCreated') . ')' : '')
+                    . '</div>';
+            } else {
+                print '<div class="error">' . dol_escape_htmltag($enrolresult['message']) . '</div>';
+            }
+            print '</div>';
+        }
+
+        print '</div>';
+    }
 } else {
     header('Location: list.php');
     exit;

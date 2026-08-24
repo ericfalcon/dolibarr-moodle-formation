@@ -55,3 +55,13 @@ MoodleCourseAssociated=Cours Moodle associé à la formation
 NoMoodleCourseFound=Aucun cours trouvé sur l'instance Moodle connectée
 SelectedFromMoodleCatalog=sélectionné depuis le catalogue Moodle
 BrowseMoodleCatalogInstead=ou parcourir le catalogue Moodle
+
+TestEnrolUser=Tester une inscription
+TestEnrolUserHelp=Écran de test provisoire : inscrit réellement un participant sur le cours Moodle rattaché (création utilisateur/groupe si besoin, dates de début/fin). Sera remplacé par l'écran de gestion des sessions/inscriptions.
+Firstname=Prénom
+Lastname=Nom
+GroupName=Nom du groupe
+DateStart=Date de début
+DateEnd=Date de fin
+UserCreated=compte créé
+GroupCreated=groupe créé
