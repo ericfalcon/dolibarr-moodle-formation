@@ -4,22 +4,9 @@
  * Voir cahier des charges section 5.1.
  */
 
-// Chargement de main.inc.php avec repli multi-niveaux, pour supporter
-// une installation directement sous htdocs/gestionformation ou sous
-// htdocs/custom/gestionformation (cas le plus fréquent).
-$res = 0;
-if (!$res && file_exists('../main.inc.php')) {
-    $res = @include '../main.inc.php';
-}
-if (!$res && file_exists('../../main.inc.php')) {
-    $res = @include '../../main.inc.php';
-}
-if (!$res && file_exists('../../../main.inc.php')) {
-    $res = @include '../../../main.inc.php';
-}
-if (!$res) {
-    die('Impossible de charger main.inc.php');
-}
+require_once __DIR__ . '/inc/bootstrap.php';
+gestionformation_load_main(__DIR__, 1);
+
 require_once DOL_DOCUMENT_ROOT . '/core/lib/functions2.lib.php';
 dol_include_once('/gestionformation/class/formation.class.php');
 

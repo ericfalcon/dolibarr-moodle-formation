@@ -5,20 +5,9 @@
  * presentiel pur ne l'affiche même pas en saisie obligatoire.
  */
 
-// Chargement de main.inc.php avec repli multi-niveaux (cf. list.php).
-$res = 0;
-if (!$res && file_exists('../main.inc.php')) {
-    $res = @include '../main.inc.php';
-}
-if (!$res && file_exists('../../main.inc.php')) {
-    $res = @include '../../main.inc.php';
-}
-if (!$res && file_exists('../../../main.inc.php')) {
-    $res = @include '../../../main.inc.php';
-}
-if (!$res) {
-    die('Impossible de charger main.inc.php');
-}
+require_once __DIR__ . '/inc/bootstrap.php';
+gestionformation_load_main(__DIR__, 1);
+
 dol_include_once('/gestionformation/class/formation.class.php');
 
 global $db, $langs, $user, $conf;
@@ -104,7 +93,7 @@ if ($action == 'create') {
 
     print '<tr><td class="fieldrequired">' . $langs->trans('Modalite') . '</td><td>';
     print '<select name="modalite" id="modalite">';
-    print '<option value="presentiel"' . (empty($prefill_moodle_courseid) ? '' : '') . '>' . $langs->trans('ModalitePresentiel') . '</option>';
+    print '<option value="presentiel">' . $langs->trans('ModalitePresentiel') . '</option>';
     print '<option value="distanciel"' . (!empty($prefill_moodle_courseid) ? ' selected' : '') . '>' . $langs->trans('ModaliteDistanciel') . '</option>';
     print '<option value="mixte">' . $langs->trans('ModaliteMixte') . '</option>';
     print '</select></td></tr>';
@@ -112,7 +101,6 @@ if ($action == 'create') {
     // Champ Moodle : si on vient de l'import, la valeur est pré-remplie et
     // en lecture seule (le cours a été choisi par nom sur l'écran précédent,
     // pas de ressaisie d'ID à la main). Sinon, champ libre classique.
-    $displaystyle = empty($prefill_moodle_courseid) ? '' : '';
     print '<tr id="row_moodle_course"><td>' . $langs->trans('MoodleCourseId') . ' <span class="opacitymedium">(optionnel)</span></td>';
     if (!empty($prefill_moodle_courseid)) {
         print '<td><input type="number" name="fk_moodle_course" value="' . (int) $prefill_moodle_courseid . '" readonly class="minwidth100">';

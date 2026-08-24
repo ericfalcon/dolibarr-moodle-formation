@@ -5,21 +5,9 @@
  * et téléchargement du plugin Moodle embarqué.
  */
 
-// Chargement de main.inc.php avec repli multi-niveaux (cf. list.php).
-// admin/setup.php est un niveau plus profond que list.php/card.php.
-$res = 0;
-if (!$res && file_exists('../../main.inc.php')) {
-    $res = @include '../../main.inc.php';
-}
-if (!$res && file_exists('../../../main.inc.php')) {
-    $res = @include '../../../main.inc.php';
-}
-if (!$res && file_exists('../../../../main.inc.php')) {
-    $res = @include '../../../../main.inc.php';
-}
-if (!$res) {
-    die('Impossible de charger main.inc.php');
-}
+require_once __DIR__ . '/../inc/bootstrap.php';
+gestionformation_load_main(__DIR__, 2);
+
 require_once DOL_DOCUMENT_ROOT . '/core/lib/admin.lib.php';
 dol_include_once('/gestionformation/class/moodleapi.class.php');
 

@@ -13,19 +13,8 @@
  * lire le catalogue existant.
  */
 
-$res = 0;
-if (!$res && file_exists('../main.inc.php')) {
-    $res = @include '../main.inc.php';
-}
-if (!$res && file_exists('../../main.inc.php')) {
-    $res = @include '../../main.inc.php';
-}
-if (!$res && file_exists('../../../main.inc.php')) {
-    $res = @include '../../../main.inc.php';
-}
-if (!$res) {
-    die('Impossible de charger main.inc.php');
-}
+require_once __DIR__ . '/inc/bootstrap.php';
+gestionformation_load_main(__DIR__, 1);
 
 dol_include_once('/gestionformation/class/moodleapi.class.php');
 dol_include_once('/gestionformation/class/formation.class.php');
