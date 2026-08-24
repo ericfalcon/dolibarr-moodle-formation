@@ -60,10 +60,17 @@ if ($action == 'addinscription' && $user->hasRight('gestionformation', 'creer'))
     $inscription->lastname = GETPOST('lastname', 'alpha');
     $inscription->statut = 'inscrit';
 
-    // Si la formation a une composante e-learning ET que la session a un
-    // nom de groupe défini, on appelle réellement l'API Moodle. Sinon,
-    // inscription purement locale (cas présentiel).
-    if ($formation->hasElearningComponent() && !empty($formation->fk_moodle_course) && !empty($session->moodle_group_name)) {
+    // Si la formation a une composante e-learning, on appelle réellement
+    // l'API Moodle. Le nom de groupe est généré automatiquement à partir
+    // de la référence de la session s'il n'a pas été saisi explicitement
+    // (cf. aide contextuelle sur l'écran de création de session) —
+    // laisser le champ vide ne doit jamais faire silencieusement retomber
+    // en mode local uniquement.
+    if ($formation->hasElearningComponent() && !empty($formation->fk_moodle_course)) {
+        if (empty($session->moodle_group_name)) {
+            $session->moodle_group_name = !empty($session->ref) ? $session->ref : ('Session_' . $session->id);
+        }
+
         $timestart = $session->date_debut_globale ? $session->date_debut_globale : 0;
         $timeend = $session->date_fin_globale ? $session->date_fin_globale : 0;
 
@@ -85,12 +92,12 @@ if ($action == 'addinscription' && $user->hasRight('gestionformation', 'creer'))
         } else {
             $inscription->fk_moodle_userid = $enrolresult['userid'];
 
-            // Mémoriser l'ID du groupe Moodle sur la session, la première
-            // fois qu'il est créé (pour affichage / rollover ultérieur).
+            // Persiste le nom de groupe (auto-généré ou non) et l'ID du
+            // groupe Moodle sur la session, pour les inscriptions suivantes.
             if (empty($session->fk_moodle_group) && !empty($enrolresult['groupid'])) {
                 $session->fk_moodle_group = $enrolresult['groupid'];
-                $session->update($user);
             }
+            $session->update($user);
         }
     }
 
