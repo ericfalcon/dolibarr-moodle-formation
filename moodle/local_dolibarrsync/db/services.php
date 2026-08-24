@@ -33,6 +33,13 @@ $functions = [
         'type'        => 'read',
         'ajax'        => false,
     ],
+    'local_dolibarrsync_get_daily_connection_time' => [
+        'classname'   => 'local_dolibarrsync\external\get_daily_connection_time',
+        'methodname'  => 'execute',
+        'description' => 'Calcule un temps de connexion approximatif pour une journée donnée, à partir des logs Moodle réels.',
+        'type'        => 'read',
+        'ajax'        => false,
+    ],
 ];
 
 $services = [

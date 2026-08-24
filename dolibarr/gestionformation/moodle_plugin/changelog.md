@@ -1,5 +1,12 @@
 # Changelog — local_dolibarrsync
 
+## 0.2.0 — 2026-08-24
+
+- `get_daily_connection_time` : temps de connexion estimé pour une journée donnée (amplitude entre premier et dernier événement de log sur le cours), utilisé pour l'affichage du temps de connexion du jour côté Dolibarr.
+- `enrol_user` : correction du rôle assigné (rôle "Étudiant" explicite au lieu de `null`, qui laissait l'inscription sans rôle sur certaines configurations).
+- `enrol_user` : correction du flag `groupcreated`, qui reflétait à tort la présence de l'utilisateur dans le groupe plutôt que la création réelle du groupe.
+- Ajout du dossier `lang/en/` obligatoire (fallback requis par le validateur de plugin Moodle, absent en 0.1.0).
+
 ## 0.1.0 — 2026-07-20
 
 Première version alpha.

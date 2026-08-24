@@ -136,3 +136,8 @@ DebugUserNotFoundOnMoodle=utilisateur introuvable sur Moodle (jamais inscrit)
 DebugNeverAccessed=trouvé sur Moodle mais aucune connexion enregistrée
 DebugAccessOutsideWindow=dernière connexion hors de la date de la séance
 DebugMatched=présence détectée
+
+RefreshConnectionTime=Rafraîchir les temps de connexion (aujourd'hui)
+ConnectionTimeToday=Temps de connexion (jour)
+NoActivityToday=aucune activité aujourd'hui
+Events=événements

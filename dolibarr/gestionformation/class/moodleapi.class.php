@@ -96,6 +96,25 @@ class MoodleApi
     }
 
     /**
+     * Appelle local_dolibarrsync_get_daily_connection_time : temps de
+     * connexion estimé pour une journée donnée, calculé côté Moodle à
+     * partir des logs réels (amplitude premier/dernier événement).
+     *
+     * @param int    $courseid
+     * @param string $email
+     * @param int    $date Timestamp Unix de la journée (0 = aujourd'hui)
+     * @return array|false
+     */
+    public function getDailyConnectionTime(int $courseid, string $email, int $date = 0)
+    {
+        return $this->call('local_dolibarrsync_get_daily_connection_time', [
+            'courseid'  => $courseid,
+            'useremail' => $email,
+            'date'      => $date,
+        ]);
+    }
+
+    /**
      * Effectue l'appel REST brut vers Moodle et décode la réponse JSON.
      *
      * @param string $function Nom de la fonction externe Moodle
