@@ -120,6 +120,21 @@ class modGestionFormation extends DolibarrModules
             'target'   => '',
             'user'     => 2,
         ];
+        $r++;
+
+        $this->menu[$r] = [
+            'fk_menu'  => 'fk_mainmenu=gestionformation,fk_leftmenu=gestionformation_list',
+            'type'     => 'left',
+            'titre'    => 'ImportMoodleCatalog',
+            'mainmenu' => 'gestionformation',
+            'url'      => '/gestionformation/moodle_import.php',
+            'langs'    => 'gestionformation@gestionformation',
+            'position' => 103,
+            'enabled'  => '$conf->gestionformation->enabled',
+            'perms'    => '$user->hasRight("gestionformation", "creer")',
+            'target'   => '',
+            'user'     => 2,
+        ];
     }
 
     public function init($options = '')

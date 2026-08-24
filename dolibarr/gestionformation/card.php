@@ -88,6 +88,11 @@ llxHeader('', $langs->trans('Formation'));
 if ($action == 'create') {
     print load_fiche_titre($langs->trans('NewFormation'), '', 'generic');
 
+    // Pré-remplissage si on arrive depuis l'écran d'import du catalogue Moodle
+    // (moodle_import.php) : évite toute saisie manuelle d'ID de cours.
+    $prefill_label = GETPOST('moodle_label', 'alpha');
+    $prefill_moodle_courseid = GETPOST('moodle_courseid', 'int');
+
     print '<form method="POST" action="' . $_SERVER['PHP_SELF'] . '">';
     print '<input type="hidden" name="token" value="' . newToken() . '">';
     print '<input type="hidden" name="action" value="add">';
@@ -95,18 +100,28 @@ if ($action == 'create') {
     print '<table class="border centpercent">';
 
     print '<tr><td class="fieldrequired">' . $langs->trans('Ref') . '</td><td><input type="text" name="ref" required></td></tr>';
-    print '<tr><td class="fieldrequired">' . $langs->trans('Label') . '</td><td><input type="text" name="label" class="minwidth300" required></td></tr>';
+    print '<tr><td class="fieldrequired">' . $langs->trans('Label') . '</td><td><input type="text" name="label" class="minwidth300" value="' . dol_escape_htmltag($prefill_label) . '" required></td></tr>';
 
     print '<tr><td class="fieldrequired">' . $langs->trans('Modalite') . '</td><td>';
     print '<select name="modalite" id="modalite">';
-    print '<option value="presentiel">' . $langs->trans('ModalitePresentiel') . '</option>';
-    print '<option value="distanciel">' . $langs->trans('ModaliteDistanciel') . '</option>';
+    print '<option value="presentiel"' . (empty($prefill_moodle_courseid) ? '' : '') . '>' . $langs->trans('ModalitePresentiel') . '</option>';
+    print '<option value="distanciel"' . (!empty($prefill_moodle_courseid) ? ' selected' : '') . '>' . $langs->trans('ModaliteDistanciel') . '</option>';
     print '<option value="mixte">' . $langs->trans('ModaliteMixte') . '</option>';
     print '</select></td></tr>';
 
-    // Champ Moodle affiché mais explicitement facultatif — masqué en JS si presentiel.
+    // Champ Moodle : si on vient de l'import, la valeur est pré-remplie et
+    // en lecture seule (le cours a été choisi par nom sur l'écran précédent,
+    // pas de ressaisie d'ID à la main). Sinon, champ libre classique.
+    $displaystyle = empty($prefill_moodle_courseid) ? '' : '';
     print '<tr id="row_moodle_course"><td>' . $langs->trans('MoodleCourseId') . ' <span class="opacitymedium">(optionnel)</span></td>';
-    print '<td><input type="number" name="fk_moodle_course" placeholder="' . $langs->trans('LeaveEmptyIfNotApplicable') . '"></td></tr>';
+    if (!empty($prefill_moodle_courseid)) {
+        print '<td><input type="number" name="fk_moodle_course" value="' . (int) $prefill_moodle_courseid . '" readonly class="minwidth100">';
+        print ' <span class="opacitymedium">(' . $langs->trans('SelectedFromMoodleCatalog') . ')</span></td>';
+    } else {
+        print '<td><input type="number" name="fk_moodle_course" placeholder="' . $langs->trans('LeaveEmptyIfNotApplicable') . '">';
+        print ' <span class="opacitymedium"><a href="' . dol_buildpath('/gestionformation/moodle_import.php', 1) . '">' . $langs->trans('BrowseMoodleCatalogInstead') . '</a></span></td>';
+    }
+    print '</tr>';
 
     print '<tr><td>' . $langs->trans('Duree') . '</td><td><input type="text" name="duree"></td></tr>';
     print '<tr><td>' . $langs->trans('Description') . '</td><td><textarea name="description" class="centpercent" rows="4"></textarea></td></tr>';
