@@ -85,10 +85,19 @@ class enrol_user extends \external_api {
             }
 
             $manualplugin = enrol_get_plugin('manual');
+
+            // Rôle "Étudiant" explicite : passer null laisse Moodle sans
+            // rôle assigné sur certaines configurations (constaté en test
+            // réel le 24/08 : participant inscrit mais "Aucun rôle").
+            $studentroleid = $DB->get_field('role', 'id', ['shortname' => 'student']);
+            if (!$studentroleid) {
+                throw new \moodle_exception('studentrolenotfound', 'local_dolibarrsync');
+            }
+
             $manualplugin->enrol_user(
                 $manualinstance,
                 $user->id,
-                null, // rôle par défaut (étudiant)
+                $studentroleid,
                 $params['timestart'],
                 $params['timeend']
             );

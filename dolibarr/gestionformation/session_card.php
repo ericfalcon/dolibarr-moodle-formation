@@ -1,0 +1,182 @@
+<?php
+/**
+ * Fiche session : liste des inscriptions + formulaire d'ajout.
+ *
+ * Logique conditionnelle selon la modalité de la formation (cahier des
+ * charges section 5.3) :
+ *  - presentiel  : inscription locale uniquement, JAMAIS d'appel API Moodle
+ *  - distanciel/mixte : inscription locale + appel réel local_dolibarrsync_enrol_user
+ *    (création utilisateur/groupe si besoin, dates de la session)
+ */
+
+$res = 0;
+if (!$res && file_exists('../main.inc.php')) {
+    $res = @include '../main.inc.php';
+}
+if (!$res && file_exists('../../main.inc.php')) {
+    $res = @include '../../main.inc.php';
+}
+if (!$res && file_exists('../../../main.inc.php')) {
+    $res = @include '../../../main.inc.php';
+}
+if (!$res) {
+    die('Impossible de charger main.inc.php');
+}
+
+dol_include_once('/gestionformation/class/formation.class.php');
+dol_include_once('/gestionformation/class/formationsession.class.php');
+dol_include_once('/gestionformation/class/formationinscription.class.php');
+dol_include_once('/gestionformation/class/moodleapi.class.php');
+
+global $db, $langs, $user, $conf;
+
+$langs->loadLangs(['gestionformation@gestionformation']);
+
+if (!$user->hasRight('gestionformation', 'lire')) {
+    accessforbidden();
+}
+
+$id = GETPOST('id', 'int');
+$action = GETPOST('action', 'aZ09');
+
+$session = new FormationSession($db);
+if ($session->fetch($id) <= 0) {
+    header('Location: list.php');
+    exit;
+}
+
+$formation = new Formation($db);
+$formation->fetch($session->fk_formation);
+
+$enrolresult = null;
+
+// Ajout d'une inscription.
+if ($action == 'addinscription' && $user->hasRight('gestionformation', 'creer')) {
+    $inscription = new FormationInscription($db);
+    $inscription->fk_session = $session->id;
+    $inscription->fk_contact = GETPOST('fk_contact', 'int') ?: null;
+    $inscription->email = GETPOST('email', 'alpha');
+    $inscription->firstname = GETPOST('firstname', 'alpha');
+    $inscription->lastname = GETPOST('lastname', 'alpha');
+    $inscription->statut = 'inscrit';
+
+    // Si la formation a une composante e-learning ET que la session a un
+    // nom de groupe défini, on appelle réellement l'API Moodle. Sinon,
+    // inscription purement locale (cas présentiel).
+    if ($formation->hasElearningComponent() && !empty($formation->fk_moodle_course) && !empty($session->moodle_group_name)) {
+        $timestart = $session->date_debut_globale ? $session->date_debut_globale : 0;
+        $timeend = $session->date_fin_globale ? $session->date_fin_globale : 0;
+
+        $moodleapi = new MoodleApi($db);
+        $enrolresult = $moodleapi->enrolUser(
+            $formation->fk_moodle_course,
+            $inscription->email,
+            $inscription->firstname,
+            $inscription->lastname,
+            $session->moodle_group_name,
+            $timestart,
+            $timeend
+        );
+
+        if ($enrolresult === false) {
+            setEventMessages($moodleapi->error, null, 'errors');
+        } elseif (empty($enrolresult['success'])) {
+            setEventMessages($enrolresult['message'], null, 'errors');
+        } else {
+            $inscription->fk_moodle_userid = $enrolresult['userid'];
+
+            // Mémoriser l'ID du groupe Moodle sur la session, la première
+            // fois qu'il est créé (pour affichage / rollover ultérieur).
+            if (empty($session->fk_moodle_group) && !empty($enrolresult['groupid'])) {
+                $session->fk_moodle_group = $enrolresult['groupid'];
+                $session->update($user);
+            }
+        }
+    }
+
+    // L'inscription locale est créée dans tous les cas (présentiel compris),
+    // sauf si un appel Moodle attendu a explicitement échoué.
+    if ($enrolresult === null || !empty($enrolresult['success'])) {
+        $result = $inscription->create($user);
+        if ($result > 0) {
+            setEventMessages($langs->trans('InscriptionCreated'), null);
+            header('Location: session_card.php?id=' . $session->id);
+            exit;
+        } else {
+            setEventMessages($inscription->error, $inscription->errors, 'errors');
+        }
+    }
+}
+
+llxHeader('', $langs->trans('Session'));
+
+print load_fiche_titre($session->ref . ' — ' . $formation->label, '', 'generic');
+
+print '<table class="border centpercent">';
+print '<tr><td class="titlefield">' . $langs->trans('Formation') . '</td><td><a href="card.php?id=' . $formation->id . '">' . dol_escape_htmltag($formation->ref) . ' — ' . dol_escape_htmltag($formation->label) . '</a></td></tr>';
+print '<tr><td>' . $langs->trans('DateStart') . '</td><td>' . ($session->date_debut_globale ? dol_print_date($session->date_debut_globale, 'day') : '') . '</td></tr>';
+print '<tr><td>' . $langs->trans('DateEnd') . '</td><td>' . ($session->date_fin_globale ? dol_print_date($session->date_fin_globale, 'day') : '') . '</td></tr>';
+if ($formation->hasElearningComponent()) {
+    print '<tr><td>' . $langs->trans('GroupName') . '</td><td>' . dol_escape_htmltag($session->moodle_group_name) . '</td></tr>';
+}
+print '</table>';
+
+// Liste des inscriptions.
+print '<br><h3>' . $langs->trans('Inscriptions') . '</h3>';
+
+$inscriptionobj = new FormationInscription($db);
+$inscriptions = $inscriptionobj->fetchAllForSession($session->id);
+
+print '<div class="div-table-responsive">';
+print '<table class="liste centpercent">';
+print '<tr class="liste_titre">';
+print '<td>' . $langs->trans('Lastname') . '</td>';
+print '<td>' . $langs->trans('Firstname') . '</td>';
+print '<td>Email</td>';
+print '<td>' . $langs->trans('Status') . '</td>';
+print '<td class="right">Moodle</td>';
+print '</tr>';
+
+if (empty($inscriptions)) {
+    print '<tr><td colspan="5" class="opacitymedium">' . $langs->trans('NoRecordFound') . '</td></tr>';
+}
+
+foreach ($inscriptions as $insc) {
+    print '<tr class="oddeven">';
+    print '<td>' . dol_escape_htmltag($insc->lastname) . '</td>';
+    print '<td>' . dol_escape_htmltag($insc->firstname) . '</td>';
+    print '<td>' . dol_escape_htmltag($insc->email) . '</td>';
+    print '<td>' . $langs->trans('Statut' . ucfirst($insc->statut)) . '</td>';
+    print '<td class="right">' . ($insc->fk_moodle_userid ? 'userid=' . (int) $insc->fk_moodle_userid : '<span class="opacitymedium">—</span>') . '</td>';
+    print '</tr>';
+}
+
+print '</table>';
+print '</div>';
+
+// Formulaire d'ajout.
+if ($user->hasRight('gestionformation', 'creer')) {
+    print '<br><h3>' . $langs->trans('AddInscription') . '</h3>';
+
+    if ($formation->hasElearningComponent() && !empty($formation->fk_moodle_course)) {
+        print '<p class="opacitymedium">' . $langs->trans('WillCallMoodleApi') . '</p>';
+    } else {
+        print '<p class="opacitymedium">' . $langs->trans('LocalOnlyNoMoodleCall') . '</p>';
+    }
+
+    print '<form method="POST" action="' . $_SERVER['PHP_SELF'] . '?id=' . $session->id . '">';
+    print '<input type="hidden" name="token" value="' . newToken() . '">';
+    print '<input type="hidden" name="action" value="addinscription">';
+
+    print '<table class="border centpercent">';
+    print '<tr><td class="titlefield fieldrequired">Email</td><td><input type="email" name="email" class="minwidth300" required></td></tr>';
+    print '<tr><td class="fieldrequired">' . $langs->trans('Firstname') . '</td><td><input type="text" name="firstname" required></td></tr>';
+    print '<tr><td class="fieldrequired">' . $langs->trans('Lastname') . '</td><td><input type="text" name="lastname" required></td></tr>';
+    print '</table>';
+
+    print '<div class="center"><br><input type="submit" class="button button-save" value="' . $langs->trans('AddInscription') . '"></div>';
+    print '</form>';
+}
+
+llxFooter();
+$db->close();

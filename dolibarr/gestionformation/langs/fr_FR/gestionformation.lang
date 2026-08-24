@@ -56,8 +56,6 @@ NoMoodleCourseFound=Aucun cours trouvé sur l'instance Moodle connectée
 SelectedFromMoodleCatalog=sélectionné depuis le catalogue Moodle
 BrowseMoodleCatalogInstead=ou parcourir le catalogue Moodle
 
-TestEnrolUser=Tester une inscription
-TestEnrolUserHelp=Écran de test provisoire : inscrit réellement un participant sur le cours Moodle rattaché (création utilisateur/groupe si besoin, dates de début/fin). Sera remplacé par l'écran de gestion des sessions/inscriptions.
 Firstname=Prénom
 Lastname=Nom
 GroupName=Nom du groupe
@@ -65,3 +63,22 @@ DateStart=Date de début
 DateEnd=Date de fin
 UserCreated=compte créé
 GroupCreated=groupe créé
+
+Sessions=Sessions
+Session=Session
+SessionsFor=Sessions de
+NewSession=Nouvelle session
+SessionCreated=Session créée
+MaxAttendees=Effectif max
+MoodleGroupHelp=laisser vide pour générer automatiquement à la première inscription
+
+Inscriptions=Inscriptions
+AddInscription=Ajouter une inscription
+InscriptionCreated=Inscription enregistrée
+WillCallMoodleApi=Cette formation a une composante e-learning : l'inscription appellera réellement l'API Moodle (création utilisateur/groupe si besoin).
+LocalOnlyNoMoodleCall=Formation présentielle (ou sans nom de groupe défini) : inscription locale uniquement, aucun appel à l'API Moodle.
+StatutInscrit=Inscrit
+StatutPresent=Présent
+StatutAbsent=Absent
+StatutAbandon=Abandon
+StatutTermine=Terminé
