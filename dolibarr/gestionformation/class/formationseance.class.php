@@ -1,0 +1,137 @@
+<?php
+/**
+ * Classe métier de l'objet Séance (llx_formation_seance).
+ * Occurrence physique d'une session : présentiel ou distanciel synchrone.
+ * Une session peut avoir plusieurs séances (ex. plusieurs regroupements
+ * présentiels autour d'un même groupe Moodle continu pour une formation mixte).
+ */
+
+require_once DOL_DOCUMENT_ROOT . '/core/class/commonobject.class.php';
+
+class FormationSeance extends CommonObject
+{
+    public $table_element = 'formation_seance';
+    public $element = 'formation_seance';
+    public $picto = 'generic';
+    public $ismultientitymanaged = 1;
+
+    public $fields = [
+        'rowid' => [
+            'type' => 'integer', 'label' => 'ID', 'enabled' => 1,
+            'visible' => -2, 'notnull' => 1, 'index' => 1, 'position' => 1,
+        ],
+        'entity' => [
+            'type' => 'integer', 'label' => 'Entity', 'enabled' => 1,
+            'visible' => 0, 'notnull' => 1, 'default' => 1, 'index' => 1, 'position' => 5,
+        ],
+        'fk_session' => [
+            'type' => 'integer:FormationSession:gestionformation/class/formationsession.class.php', 'label' => 'Session', 'enabled' => 1,
+            'visible' => 1, 'notnull' => 1, 'index' => 1, 'position' => 10,
+        ],
+        'numero_seance' => [
+            'type' => 'integer', 'label' => 'NumeroSeance', 'enabled' => 1,
+            'visible' => 1, 'notnull' => 1, 'default' => 1, 'position' => 20,
+        ],
+        'date_seance' => [
+            'type' => 'date', 'label' => 'DateSeance', 'enabled' => 1,
+            'visible' => 1, 'notnull' => 1, 'position' => 30,
+        ],
+        'heure_debut' => [
+            'type' => 'varchar(8)', 'label' => 'HeureDebut', 'enabled' => 1,
+            'visible' => 1, 'notnull' => 0, 'position' => 40,
+        ],
+        'heure_fin' => [
+            'type' => 'varchar(8)', 'label' => 'HeureFin', 'enabled' => 1,
+            'visible' => 1, 'notnull' => 0, 'position' => 50,
+        ],
+        'lieu' => [
+            'type' => 'varchar(255)', 'label' => 'Lieu', 'enabled' => 1,
+            'visible' => 1, 'notnull' => 0, 'position' => 60,
+        ],
+        'fk_formateur' => [
+            'type' => 'integer:User:user/class/user.class.php', 'label' => 'Formateur', 'enabled' => 1,
+            'visible' => 1, 'notnull' => 0, 'position' => 70,
+        ],
+        'type_seance' => [
+            'type' => 'varchar(24)', 'label' => 'TypeSeance', 'enabled' => 1,
+            'visible' => 1, 'notnull' => 1, 'default' => 'presentiel', 'position' => 80,
+            'arrayofkeyval' => [
+                'presentiel' => 'TypeSeancePresentiel',
+                'distanciel_synchrone' => 'TypeSeanceDistancielSynchrone',
+            ],
+        ],
+        'date_creation' => [
+            'type' => 'datetime', 'label' => 'DateCreation', 'enabled' => 1,
+            'visible' => -2, 'notnull' => 1, 'position' => 500,
+        ],
+        'fk_user_creat' => [
+            'type' => 'integer:User:user/class/user.class.php', 'label' => 'UserAuthor', 'enabled' => 1,
+            'visible' => -2, 'notnull' => 1, 'position' => 510,
+        ],
+    ];
+
+    public $rowid;
+    public $entity;
+    public $fk_session;
+    public $numero_seance;
+    public $date_seance;
+    public $heure_debut;
+    public $heure_fin;
+    public $lieu;
+    public $fk_formateur;
+    public $type_seance;
+    public $date_creation;
+    public $fk_user_creat;
+
+    public function __construct(DoliDB $db)
+    {
+        $this->db = $db;
+    }
+
+    public function create(User $user, $notrigger = 0)
+    {
+        $this->date_creation = dol_now();
+        if (empty($this->type_seance)) {
+            $this->type_seance = 'presentiel';
+        }
+        return $this->createCommon($user, $notrigger);
+    }
+
+    public function fetch($id, $ref = null)
+    {
+        return $this->fetchCommon($id, $ref);
+    }
+
+    public function update(User $user, $notrigger = 0)
+    {
+        return $this->updateCommon($user, $notrigger);
+    }
+
+    public function delete(User $user, $notrigger = 0)
+    {
+        return $this->deleteCommon($user, $notrigger);
+    }
+
+    /**
+     * Liste des séances d'une session donnée, dans l'ordre chronologique.
+     * @return FormationSeance[]
+     */
+    public function fetchAllForSession(int $fksession): array
+    {
+        $result = [];
+        $sql = 'SELECT rowid FROM ' . MAIN_DB_PREFIX . $this->table_element;
+        $sql .= ' WHERE fk_session = ' . (int) $fksession;
+        $sql .= ' AND entity IN (' . getEntity($this->element) . ')';
+        $sql .= ' ORDER BY numero_seance ASC, date_seance ASC';
+
+        $resql = $this->db->query($sql);
+        if ($resql) {
+            while ($obj = $this->db->fetch_object($resql)) {
+                $seance = new self($this->db);
+                $seance->fetch($obj->rowid);
+                $result[] = $seance;
+            }
+        }
+        return $result;
+    }
+}

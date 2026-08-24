@@ -1,0 +1,194 @@
+<?php
+/**
+ * Feuille d'émargement d'une séance.
+ *
+ * Présentiel : le formateur coche les présents, horodatage serveur au
+ * moment de l'enregistrement (methode='manuel_formateur'). Pas de QR
+ * code individuel dans cette première version — prévu en itération
+ * suivante (cahier des charges section 5.4/8).
+ *
+ * Distanciel synchrone : bouton "Rafraîchir depuis Moodle" qui déduit
+ * la présence des logs de connexion réels via get_enrolment_status,
+ * sans aucune saisie manuelle (methode='distanciel_log').
+ */
+
+$gf_dir = __DIR__;
+$gf_levels = 1;
+require __DIR__ . '/inc/bootstrap.php';
+
+dol_include_once('/gestionformation/class/formation.class.php');
+dol_include_once('/gestionformation/class/formationsession.class.php');
+dol_include_once('/gestionformation/class/formationseance.class.php');
+dol_include_once('/gestionformation/class/formationinscription.class.php');
+dol_include_once('/gestionformation/class/formationemargement.class.php');
+dol_include_once('/gestionformation/class/moodleapi.class.php');
+
+global $db, $langs, $user, $conf;
+
+$langs->loadLangs(['gestionformation@gestionformation']);
+
+if (!$user->hasRight('gestionformation', 'lire')) {
+    accessforbidden();
+}
+
+$id = GETPOST('id', 'int');
+$action = GETPOST('action', 'aZ09');
+
+$seance = new FormationSeance($db);
+if ($seance->fetch($id) <= 0) {
+    header('Location: list.php');
+    exit;
+}
+
+$session = new FormationSession($db);
+$session->fetch($seance->fk_session);
+
+$formation = new Formation($db);
+$formation->fetch($session->fk_formation);
+
+$inscriptionobj = new FormationInscription($db);
+$inscriptions = $inscriptionobj->fetchAllForSession($session->id);
+
+// Enregistrement manuel (présentiel) : coche = présent = émargement créé
+// s'il n'existe pas déjà. Décoché = pas de trace créée (on ne supprime
+// jamais un émargement existant depuis cet écran — une correction
+// explicite serait un acte distinct, pas un décochage accidentel).
+if ($action == 'save' && $user->hasRight('gestionformation', 'creer')) {
+    $existingemargements = (new FormationEmargement($db))->fetchAllForSeance($seance->id);
+    $checkedids = GETPOST('present', 'array');
+    $checkedids = is_array($checkedids) ? array_map('intval', $checkedids) : [];
+
+    $created = 0;
+    foreach ($inscriptions as $insc) {
+        if (in_array($insc->id, $checkedids, true) && !isset($existingemargements[$insc->id])) {
+            $emargement = new FormationEmargement($db);
+            $emargement->fk_seance = $seance->id;
+            $emargement->fk_inscription = $insc->id;
+            $emargement->methode = 'manuel_formateur';
+            $emargement->ip_signature = $_SERVER['REMOTE_ADDR'] ?? null;
+
+            if ($emargement->create($user) > 0) {
+                $created++;
+                if ($insc->statut == 'inscrit') {
+                    $insc->statut = 'present';
+                    $insc->update($user);
+                }
+            }
+        }
+    }
+
+    setEventMessages($langs->trans('EmargementSaved', $created), null);
+    header('Location: emargement.php?id=' . $seance->id);
+    exit;
+}
+
+// Rafraîchissement automatique depuis les logs Moodle (distanciel synchrone).
+if ($action == 'refreshmoodle' && $user->hasRight('gestionformation', 'creer')) {
+    if (empty($formation->fk_moodle_course)) {
+        setEventMessages($langs->trans('NoMoodleCourseLinked'), null, 'errors');
+    } else {
+        $moodleapi = new MoodleApi($db);
+        $existingemargements = (new FormationEmargement($db))->fetchAllForSeance($seance->id);
+        $seancedaystart = dol_mktime(0, 0, 0, dol_print_date($seance->date_seance, '%m'), dol_print_date($seance->date_seance, '%d'), dol_print_date($seance->date_seance, '%Y'));
+        $seancedayend = $seancedaystart + 86400;
+        $matched = 0;
+
+        foreach ($inscriptions as $insc) {
+            if (isset($existingemargements[$insc->id])) {
+                continue; // déjà émargé, ne pas re-vérifier
+            }
+            $status = $moodleapi->getEnrolmentStatus($formation->fk_moodle_course, $insc->email);
+            if ($status && !empty($status['found']) && !empty($status['lastaccess'])) {
+                if ($status['lastaccess'] >= $seancedaystart && $status['lastaccess'] < $seancedayend) {
+                    $emargement = new FormationEmargement($db);
+                    $emargement->fk_seance = $seance->id;
+                    $emargement->fk_inscription = $insc->id;
+                    $emargement->methode = 'distanciel_log';
+                    if ($emargement->create($user) > 0) {
+                        $matched++;
+                        if ($insc->statut == 'inscrit') {
+                            $insc->statut = 'present';
+                            $insc->update($user);
+                        }
+                    }
+                }
+            }
+        }
+        setEventMessages($langs->trans('EmargementMoodleRefreshed', $matched), null);
+    }
+    header('Location: emargement.php?id=' . $seance->id);
+    exit;
+}
+
+llxHeader('', $langs->trans('Emargement'));
+
+print load_fiche_titre($langs->trans('EmargementFor') . ' ' . $formation->label . ' — ' . dol_print_date($seance->date_seance, 'day'), '', 'generic');
+
+print '<table class="border centpercent">';
+print '<tr><td class="titlefield">' . $langs->trans('Session') . '</td><td><a href="session_card.php?id=' . $session->id . '">' . dol_escape_htmltag($session->ref) . '</a></td></tr>';
+print '<tr><td>' . $langs->trans('DateSeance') . '</td><td>' . dol_print_date($seance->date_seance, 'day') . '</td></tr>';
+print '<tr><td>' . $langs->trans('HeureDebut') . ' - ' . $langs->trans('HeureFin') . '</td><td>' . dol_escape_htmltag($seance->heure_debut) . ' - ' . dol_escape_htmltag($seance->heure_fin) . '</td></tr>';
+print '<tr><td>' . $langs->trans('Lieu') . '</td><td>' . dol_escape_htmltag($seance->lieu) . '</td></tr>';
+print '</table>';
+
+$existingemargements = (new FormationEmargement($db))->fetchAllForSeance($seance->id);
+
+if ($seance->type_seance == 'distanciel_synchrone') {
+    print '<div class="right"><a class="button" href="' . $_SERVER['PHP_SELF'] . '?id=' . $seance->id . '&action=refreshmoodle&token=' . newToken() . '">' . $langs->trans('RefreshFromMoodle') . '</a></div>';
+    print '<br><p class="opacitymedium">' . $langs->trans('EmargementDistancielHelp') . '</p>';
+} else {
+    print '<br><p class="opacitymedium">' . $langs->trans('EmargementPresentielHelp') . '</p>';
+}
+
+print '<form method="POST" action="' . $_SERVER['PHP_SELF'] . '?id=' . $seance->id . '">';
+print '<input type="hidden" name="token" value="' . newToken() . '">';
+print '<input type="hidden" name="action" value="save">';
+
+print '<div class="div-table-responsive">';
+print '<table class="liste centpercent">';
+print '<tr class="liste_titre">';
+print '<td class="center">' . $langs->trans('Present') . '</td>';
+print '<td>' . $langs->trans('Lastname') . '</td>';
+print '<td>' . $langs->trans('Firstname') . '</td>';
+print '<td>' . $langs->trans('Methode') . '</td>';
+print '<td>' . $langs->trans('DateHeureSignature') . '</td>';
+print '</tr>';
+
+if (empty($inscriptions)) {
+    print '<tr><td colspan="5" class="opacitymedium">' . $langs->trans('NoRecordFound') . '</td></tr>';
+}
+
+$methodelabels = [
+    'manuel_formateur' => 'MethodeManuelFormateur',
+    'qrcode' => 'MethodeQrcode',
+    'distanciel_log' => 'MethodeDistancielLog',
+];
+
+foreach ($inscriptions as $insc) {
+    $existing = $existingemargements[$insc->id] ?? null;
+    print '<tr class="oddeven">';
+    print '<td class="center">';
+    if ($existing) {
+        print img_picto($langs->trans('Present'), 'statut4');
+    } else {
+        print '<input type="checkbox" name="present[]" value="' . $insc->id . '">';
+    }
+    print '</td>';
+    print '<td>' . dol_escape_htmltag($insc->lastname) . '</td>';
+    print '<td>' . dol_escape_htmltag($insc->firstname) . '</td>';
+    print '<td>' . ($existing ? $langs->trans($methodelabels[$existing->methode] ?? $existing->methode) : '') . '</td>';
+    print '<td>' . ($existing ? dol_print_date($existing->date_heure_signature, 'dayhour') : '') . '</td>';
+    print '</tr>';
+}
+
+print '</table>';
+print '</div>';
+
+if ($seance->type_seance != 'distanciel_synchrone') {
+    print '<div class="center"><br><input type="submit" class="button button-save" value="' . $langs->trans('SaveEmargement') . '"></div>';
+}
+
+print '</form>';
+
+llxFooter();
+$db->close();

@@ -1,0 +1,119 @@
+<?php
+/**
+ * Séances d'une session (llx_formation_seance).
+ * Occurrences physiques : une session présentielle a une ou plusieurs
+ * séances ; une session mixte ponctue son parcours e-learning de
+ * regroupements présentiels via ces mêmes séances.
+ */
+
+$gf_dir = __DIR__;
+$gf_levels = 1;
+require __DIR__ . '/inc/bootstrap.php';
+
+dol_include_once('/gestionformation/class/formation.class.php');
+dol_include_once('/gestionformation/class/formationsession.class.php');
+dol_include_once('/gestionformation/class/formationseance.class.php');
+
+global $db, $langs, $user, $conf;
+
+$langs->loadLangs(['gestionformation@gestionformation']);
+
+if (!$user->hasRight('gestionformation', 'lire')) {
+    accessforbidden();
+}
+
+$fk_session = GETPOST('id', 'int');
+$action = GETPOST('action', 'aZ09');
+
+$session = new FormationSession($db);
+if ($session->fetch($fk_session) <= 0) {
+    header('Location: list.php');
+    exit;
+}
+
+$formation = new Formation($db);
+$formation->fetch($session->fk_formation);
+
+// Création d'une séance.
+if ($action == 'add' && $user->hasRight('gestionformation', 'creer')) {
+    $seance = new FormationSeance($db);
+    $seance->fk_session = $fk_session;
+    $seance->numero_seance = GETPOST('numero_seance', 'int') ?: 1;
+    $seance->date_seance = GETPOST('date_seance', 'alpha') ? dol_stringtotime(GETPOST('date_seance', 'alpha')) : null;
+    $seance->heure_debut = GETPOST('heure_debut', 'alpha') ?: null;
+    $seance->heure_fin = GETPOST('heure_fin', 'alpha') ?: null;
+    $seance->lieu = GETPOST('lieu', 'alpha') ?: null;
+    $seance->type_seance = GETPOST('type_seance', 'alpha') ?: 'presentiel';
+
+    $result = $seance->create($user);
+    if ($result > 0) {
+        setEventMessages($langs->trans('SeanceCreated'), null);
+        header('Location: seance.php?id=' . $fk_session);
+        exit;
+    } else {
+        setEventMessages($seance->error, $seance->errors, 'errors');
+    }
+}
+
+llxHeader('', $langs->trans('Seances'));
+
+print load_fiche_titre($langs->trans('SeancesFor') . ' ' . $session->ref . ' — ' . $formation->label, '', 'generic');
+
+if ($action != 'create') {
+    $seanceobj = new FormationSeance($db);
+    $seances = $seanceobj->fetchAllForSession($fk_session);
+
+    print '<div class="right"><a class="button" href="' . $_SERVER['PHP_SELF'] . '?id=' . $fk_session . '&action=create">' . $langs->trans('NewSeance') . '</a></div>';
+
+    print '<div class="div-table-responsive">';
+    print '<table class="liste centpercent">';
+    print '<tr class="liste_titre">';
+    print '<td>#</td>';
+    print '<td>' . $langs->trans('DateSeance') . '</td>';
+    print '<td>' . $langs->trans('HeureDebut') . ' - ' . $langs->trans('HeureFin') . '</td>';
+    print '<td>' . $langs->trans('Lieu') . '</td>';
+    print '<td>' . $langs->trans('TypeSeance') . '</td>';
+    print '<td class="right"></td>';
+    print '</tr>';
+
+    if (empty($seances)) {
+        print '<tr><td colspan="6" class="opacitymedium">' . $langs->trans('NoRecordFound') . '</td></tr>';
+    }
+
+    foreach ($seances as $s) {
+        print '<tr class="oddeven">';
+        print '<td>' . $s->numero_seance . '</td>';
+        print '<td>' . dol_print_date($s->date_seance, 'day') . '</td>';
+        print '<td>' . dol_escape_htmltag($s->heure_debut) . ' - ' . dol_escape_htmltag($s->heure_fin) . '</td>';
+        print '<td>' . dol_escape_htmltag($s->lieu) . '</td>';
+        print '<td>' . $langs->trans('TypeSeance' . ($s->type_seance == 'presentiel' ? 'Presentiel' : 'DistancielSynchrone')) . '</td>';
+        print '<td class="right"><a class="button smallpaddingimp" href="emargement.php?id=' . $s->id . '">' . $langs->trans('Emargement') . '</a></td>';
+        print '</tr>';
+    }
+
+    print '</table>';
+    print '</div>';
+} else {
+    print '<form method="POST" action="' . $_SERVER['PHP_SELF'] . '?id=' . $fk_session . '">';
+    print '<input type="hidden" name="token" value="' . newToken() . '">';
+    print '<input type="hidden" name="action" value="add">';
+
+    print '<table class="border centpercent">';
+    print '<tr><td class="titlefield">#</td><td><input type="number" name="numero_seance" value="1" min="1"></td></tr>';
+    print '<tr><td class="fieldrequired">' . $langs->trans('DateSeance') . '</td><td><input type="date" name="date_seance" required></td></tr>';
+    print '<tr><td>' . $langs->trans('HeureDebut') . '</td><td><input type="time" name="heure_debut"></td></tr>';
+    print '<tr><td>' . $langs->trans('HeureFin') . '</td><td><input type="time" name="heure_fin"></td></tr>';
+    print '<tr><td>' . $langs->trans('Lieu') . '</td><td><input type="text" name="lieu" class="minwidth300"></td></tr>';
+    print '<tr><td>' . $langs->trans('TypeSeance') . '</td><td>';
+    print '<select name="type_seance">';
+    print '<option value="presentiel">' . $langs->trans('TypeSeancePresentiel') . '</option>';
+    print '<option value="distanciel_synchrone">' . $langs->trans('TypeSeanceDistancielSynchrone') . '</option>';
+    print '</select></td></tr>';
+    print '</table>';
+
+    print '<div class="center"><br><input type="submit" class="button button-save" value="' . $langs->trans('Create') . '"></div>';
+    print '</form>';
+}
+
+llxFooter();
+$db->close();
