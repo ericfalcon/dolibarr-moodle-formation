@@ -23,15 +23,28 @@ Le cahier des charges technique complet est disponible dans [`docs/cahier_des_ch
 
 ## Statut du projet
 
-🚧 En cours de conception / développement initial.
+🟢 MVP fonctionnel, testé en conditions réelles sur une instance Moodle/IOMAD (24/08).
 
 - [x] Cahier des charges technique
-- [ ] Plugin Moodle — fonctions externes de base (`enrol_user`, `get_course_catalog`, `get_platform_capabilities`)
-- [ ] Module Dolibarr — modèle de données et catalogue de formations
-- [ ] Import du catalogue Moodle existant
+- [x] Plugin Moodle — fonctions externes de base (`enrol_user`, `get_course_catalog`, `get_platform_capabilities`, `get_enrolment_status`)
+- [x] Module Dolibarr — modèle de données (Formation, Session, Séance, Inscription) et catalogue de formations
+- [x] Import du catalogue Moodle existant (sélection réelle, plus de saisie d'ID à la main)
+- [x] Sessions et inscriptions avec appel réel à `enrol_user` (création utilisateur/groupe, rôle étudiant, dates) pour les formations distancielles/mixtes
+- [x] Distribution du plugin Moodle embarquée dans le module Dolibarr (téléchargement manuel)
+- [ ] Génération/téléchargement automatique du zip Moodle depuis l'écran de config (actuellement : lien statique vers le dépôt)
 - [ ] Émargement présentiel (QR code)
-- [ ] Support IOMAD (Company, licences, reporting)
+- [ ] Support IOMAD avancé (Company, licences, reporting par entreprise)
+- [ ] Rollover de session, synchronisation de suppression
 - [ ] Pont EDOF/LHEO
+
+### Build
+
+Deux scripts d'empaquetage, voir [`scripts/README.md`](./scripts/README.md) — **ne jamais utiliser le "Download ZIP" de GitHub pour installer**, il zippe tout le monorepo et casse la structure attendue par les deux plateformes.
+
+```bash
+./scripts/build_dolibarr_module.sh   # -> dist/gestionformation-x.y.z.zip
+./scripts/build_moodle_plugin.sh     # -> dist/local_dolibarrsync-x.y.z.zip
+```
 
 ## Auteur
 
