@@ -128,3 +128,11 @@ MethodeDistancielLog=Log Moodle
 SaveEmargement=Enregistrer l'émargement
 Session=Session
 SessionFull=Effectif maximum atteint (%s places) — inscription refusée
+
+DebugTitle=Détail du dernier rafraîchissement Moodle :
+DebugAlreadyMarked=déjà émargé, non revérifié
+DebugApiError=erreur API
+DebugUserNotFoundOnMoodle=utilisateur introuvable sur Moodle (jamais inscrit)
+DebugNeverAccessed=trouvé sur Moodle mais aucune connexion enregistrée
+DebugAccessOutsideWindow=dernière connexion hors de la date de la séance
+DebugMatched=présence détectée

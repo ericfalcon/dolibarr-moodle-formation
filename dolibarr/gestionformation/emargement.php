@@ -83,6 +83,7 @@ if ($action == 'save' && $user->hasRight('gestionformation', 'creer')) {
 }
 
 // Rafraîchissement automatique depuis les logs Moodle (distanciel synchrone).
+$refreshdebug = [];
 if ($action == 'refreshmoodle' && $user->hasRight('gestionformation', 'creer')) {
     if (empty($formation->fk_moodle_course)) {
         setEventMessages($langs->trans('NoMoodleCourseLinked'), null, 'errors');
@@ -98,29 +99,45 @@ if ($action == 'refreshmoodle' && $user->hasRight('gestionformation', 'creer')) 
 
         foreach ($inscriptions as $insc) {
             if (isset($existingemargements[$insc->id])) {
+                $refreshdebug[$insc->id] = $langs->trans('DebugAlreadyMarked');
                 continue; // déjà émargé, ne pas re-vérifier
             }
+
             $status = $moodleapi->getEnrolmentStatus($formation->fk_moodle_course, $insc->email);
-            if ($status && !empty($status['found']) && !empty($status['lastaccess'])) {
-                if ($status['lastaccess'] >= $seancedaystart && $status['lastaccess'] < $seancedayend) {
-                    $emargement = new FormationEmargement($db);
-                    $emargement->fk_seance = $seance->id;
-                    $emargement->fk_inscription = $insc->id;
-                    $emargement->methode = 'distanciel_log';
-                    if ($emargement->create($user) > 0) {
-                        $matched++;
-                        if ($insc->statut == 'inscrit') {
-                            $insc->statut = 'present';
-                            $insc->update($user);
-                        }
+
+            // Ne jamais avaler silencieusement une erreur API : sans ce
+            // détail, un "0 trouvé" est indiscernable d'un vrai bug
+            // (constaté le 24/08 sur un premier test resté inexpliqué).
+            if ($status === false) {
+                $refreshdebug[$insc->id] = $langs->trans('DebugApiError') . ' : ' . $moodleapi->error;
+            } elseif (empty($status['found'])) {
+                $refreshdebug[$insc->id] = $langs->trans('DebugUserNotFoundOnMoodle');
+            } elseif (empty($status['lastaccess'])) {
+                $refreshdebug[$insc->id] = $langs->trans('DebugNeverAccessed');
+            } elseif ($status['lastaccess'] < $seancedaystart || $status['lastaccess'] >= $seancedayend) {
+                $refreshdebug[$insc->id] = $langs->trans('DebugAccessOutsideWindow') . ' : ' . dol_print_date($status['lastaccess'], 'dayhour');
+            } else {
+                $emargement = new FormationEmargement($db);
+                $emargement->fk_seance = $seance->id;
+                $emargement->fk_inscription = $insc->id;
+                $emargement->methode = 'distanciel_log';
+                if ($emargement->create($user) > 0) {
+                    $matched++;
+                    $refreshdebug[$insc->id] = $langs->trans('DebugMatched') . ' : ' . dol_print_date($status['lastaccess'], 'dayhour');
+                    if ($insc->statut == 'inscrit') {
+                        $insc->statut = 'present';
+                        $insc->update($user);
                     }
+                } else {
+                    $refreshdebug[$insc->id] = $langs->trans('DebugApiError') . ' : ' . $emargement->error;
                 }
             }
         }
         setEventMessages($langs->trans('EmargementMoodleRefreshed', $matched), null);
     }
-    header('Location: emargement.php?id=' . $seance->id);
-    exit;
+    // Pas de redirection ici (contrairement à l'action 'save') : le
+    // diagnostic par participant ($refreshdebug) doit rester affiché
+    // sur cette même page plutôt que d'être perdu au fil de l'URL.
 }
 
 llxHeader('', $langs->trans('Emargement'));
@@ -141,6 +158,18 @@ if ($seance->type_seance == 'distanciel_synchrone') {
     print '<br><p class="opacitymedium">' . $langs->trans('EmargementDistancielHelp') . '</p>';
 } else {
     print '<br><p class="opacitymedium">' . $langs->trans('EmargementPresentielHelp') . '</p>';
+}
+
+// Diagnostic détaillé du dernier rafraîchissement Moodle : jamais un
+// simple compteur muet, toujours la raison exacte par participant.
+if (!empty($refreshdebug)) {
+    print '<div class="info" style="margin-top: 10px;"><strong>' . $langs->trans('DebugTitle') . '</strong><ul style="margin: 5px 0 0 20px;">';
+    foreach ($inscriptions as $insc) {
+        if (isset($refreshdebug[$insc->id])) {
+            print '<li>' . dol_escape_htmltag($insc->firstname . ' ' . $insc->lastname) . ' : ' . dol_escape_htmltag($refreshdebug[$insc->id]) . '</li>';
+        }
+    }
+    print '</ul></div>';
 }
 
 print '<form method="POST" action="' . $_SERVER['PHP_SELF'] . '?id=' . $seance->id . '">';
