@@ -5,8 +5,9 @@
  * et téléchargement du plugin Moodle embarqué.
  */
 
-require_once __DIR__ . '/../inc/bootstrap.php';
-gestionformation_load_main(__DIR__, 2);
+$gf_dir = __DIR__;
+$gf_levels = 2;
+require __DIR__ . '/../inc/bootstrap.php';
 
 require_once DOL_DOCUMENT_ROOT . '/core/lib/admin.lib.php';
 dol_include_once('/gestionformation/class/moodleapi.class.php');

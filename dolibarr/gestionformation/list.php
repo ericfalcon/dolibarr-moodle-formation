@@ -4,8 +4,9 @@
  * Voir cahier des charges section 5.1.
  */
 
-require_once __DIR__ . '/inc/bootstrap.php';
-gestionformation_load_main(__DIR__, 1);
+$gf_dir = __DIR__;
+$gf_levels = 1;
+require __DIR__ . '/inc/bootstrap.php';
 
 require_once DOL_DOCUMENT_ROOT . '/core/lib/functions2.lib.php';
 dol_include_once('/gestionformation/class/formation.class.php');

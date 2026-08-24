@@ -13,8 +13,9 @@
  * lire le catalogue existant.
  */
 
-require_once __DIR__ . '/inc/bootstrap.php';
-gestionformation_load_main(__DIR__, 1);
+$gf_dir = __DIR__;
+$gf_levels = 1;
+require __DIR__ . '/inc/bootstrap.php';
 
 dol_include_once('/gestionformation/class/moodleapi.class.php');
 dol_include_once('/gestionformation/class/formation.class.php');
