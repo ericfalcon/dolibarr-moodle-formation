@@ -89,7 +89,10 @@ if ($action == 'refreshmoodle' && $user->hasRight('gestionformation', 'creer')) 
     } else {
         $moodleapi = new MoodleApi($db);
         $existingemargements = (new FormationEmargement($db))->fetchAllForSeance($seance->id);
-        $seancedaystart = dol_mktime(0, 0, 0, dol_print_date($seance->date_seance, '%m'), dol_print_date($seance->date_seance, '%d'), dol_print_date($seance->date_seance, '%Y'));
+        // date() natif plutôt que dol_print_date('%m'/'%d'/'%Y') : ces
+        // spécificateurs de type strftime ne sont pas garantis sur toutes
+        // les configurations PHP (strftime est dépréciée depuis PHP 8.1).
+        $seancedaystart = dol_mktime(0, 0, 0, (int) date('n', $seance->date_seance), (int) date('j', $seance->date_seance), (int) date('Y', $seance->date_seance));
         $seancedayend = $seancedaystart + 86400;
         $matched = 0;
 

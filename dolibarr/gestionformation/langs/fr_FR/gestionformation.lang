@@ -127,3 +127,4 @@ MethodeQrcode=QR code
 MethodeDistancielLog=Log Moodle
 SaveEmargement=Enregistrer l'émargement
 Session=Session
+SessionFull=Effectif maximum atteint (%s places) — inscription refusée

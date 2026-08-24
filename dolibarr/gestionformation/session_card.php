@@ -42,6 +42,26 @@ $enrolresult = null;
 
 // Ajout d'une inscription.
 if ($action == 'addinscription' && $user->hasRight('gestionformation', 'creer')) {
+    // Contrôle du plafond effectif_max AVANT toute résolution de contact ou
+    // appel Moodle : inutile de créer un compte/groupe Moodle pour une
+    // inscription qu'on va de toute façon refuser localement.
+    $identityerror = false;
+    if (!empty($session->effectif_max)) {
+        $sqlcount = 'SELECT COUNT(*) as nb FROM ' . MAIN_DB_PREFIX . 'formation_inscription';
+        $sqlcount .= ' WHERE fk_session = ' . (int) $session->id;
+        $sqlcount .= ' AND entity IN (' . getEntity('formation_inscription') . ')';
+        $resqlcount = $db->query($sqlcount);
+        $currentcount = 0;
+        if ($resqlcount) {
+            $objcount = $db->fetch_object($resqlcount);
+            $currentcount = (int) $objcount->nb;
+        }
+        if ($currentcount >= (int) $session->effectif_max) {
+            setEventMessages($langs->trans('SessionFull', $session->effectif_max), null, 'errors');
+            $identityerror = true;
+        }
+    }
+
     require_once DOL_DOCUMENT_ROOT . '/contact/class/contact.class.php';
 
     $inscription = new FormationInscription($db);
@@ -50,9 +70,8 @@ if ($action == 'addinscription' && $user->hasRight('gestionformation', 'creer'))
 
     $selectedcontactid = GETPOST('fk_contact', 'int');
     $wantcreatecontact = GETPOST('create_contact', 'alpha') ? true : false;
-    $identityerror = false;
 
-    if (!empty($selectedcontactid)) {
+    if (!$identityerror && !empty($selectedcontactid)) {
         // Contact Dolibarr existant, choisi via la recherche : c'est lui
         // qui fait foi pour l'identité (email/prénom/nom), pas une
         // ressaisie manuelle qui pourrait diverger de sa fiche.
