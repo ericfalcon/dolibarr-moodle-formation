@@ -186,12 +186,21 @@ if ($seance->type_seance == 'distanciel_synchrone') {
         print '<details style="margin-top: 10px;"><summary style="cursor:pointer;">' . $langs->trans('ShowSelfCheckinLinks') . '</summary>';
         print '<p class="opacitymedium">' . $langs->trans('SelfCheckinLinksHelp', 30) . '</p>';
         print '<table class="noborder centpercent"><tr class="liste_titre"><td>' . $langs->trans('Lastname') . '</td><td>' . $langs->trans('Firstname') . '</td><td>Lien</td></tr>';
+
+        // URL absolue construite depuis la requête HTTP, indépendamment
+        // du réglage Dolibarr "URL racine de l'application" (souvent
+        // laissé vide, ce qui faisait dol_buildpath(...,1) retomber
+        // silencieusement sur un chemin relatif sans domaine).
+        $httpscheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+        $httphost = $_SERVER['HTTP_HOST'] ?? '';
+        $baseurl = $httpscheme . '://' . $httphost . dol_buildpath('/gestionformation/emargement_public.php', 0);
+
         foreach ($inscriptions as $insctoken) {
             if (isset($existingemargements[$insctoken->id])) {
                 continue; // déjà émargé, pas besoin de son lien
             }
             $tokenvalue = $insctoken->getOrCreateToken($user);
-            $selflink = dol_buildpath('/gestionformation/emargement_public.php', 1) . '?seance=' . $seance->id . '&token=' . urlencode($tokenvalue);
+            $selflink = $baseurl . '?seance=' . $seance->id . '&token=' . urlencode($tokenvalue);
             print '<tr class="oddeven"><td>' . dol_escape_htmltag($insctoken->lastname) . '</td><td>' . dol_escape_htmltag($insctoken->firstname) . '</td>';
             print '<td><input type="text" readonly value="' . dol_escape_htmltag($selflink) . '" class="minwidth400" onclick="this.select();"></td></tr>';
         }
