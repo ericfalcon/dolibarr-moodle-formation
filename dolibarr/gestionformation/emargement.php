@@ -173,6 +173,28 @@ if ($seance->type_seance == 'distanciel_synchrone') {
     print '<br><p class="opacitymedium">' . $langs->trans('EmargementDistancielHelp') . '</p>';
 } else {
     print '<br><p class="opacitymedium">' . $langs->trans('EmargementPresentielHelp') . '</p>';
+
+    // Liens personnels d'émargement self-service (base pour un QR code).
+    // Pas d'image QR générée automatiquement ici : soit un service
+    // externe recevrait le lien personnel (donc le token) de chaque
+    // participant, soit un encodeur QR maison non vérifié — les deux
+    // options posent un vrai risque. Le lien brut peut être collé dans
+    // n'importe quel générateur de QR code de confiance si besoin.
+    if ($user->hasRight('gestionformation', 'creer')) {
+        print '<details style="margin-top: 10px;"><summary style="cursor:pointer;">' . $langs->trans('ShowSelfCheckinLinks') . '</summary>';
+        print '<p class="opacitymedium">' . $langs->trans('SelfCheckinLinksHelp', 30) . '</p>';
+        print '<table class="noborder centpercent"><tr class="liste_titre"><td>' . $langs->trans('Lastname') . '</td><td>' . $langs->trans('Firstname') . '</td><td>Lien</td></tr>';
+        foreach ($inscriptions as $insctoken) {
+            if (isset($existingemargements[$insctoken->id])) {
+                continue; // déjà émargé, pas besoin de son lien
+            }
+            $tokenvalue = $insctoken->getOrCreateToken($user);
+            $selflink = dol_buildpath('/gestionformation/emargement_public.php', 1) . '?seance=' . $seance->id . '&token=' . urlencode($tokenvalue);
+            print '<tr class="oddeven"><td>' . dol_escape_htmltag($insctoken->lastname) . '</td><td>' . dol_escape_htmltag($insctoken->firstname) . '</td>';
+            print '<td><input type="text" readonly value="' . dol_escape_htmltag($selflink) . '" class="minwidth400" onclick="this.select();"></td></tr>';
+        }
+        print '</table></details>';
+    }
 }
 
 // Diagnostic détaillé du dernier rafraîchissement Moodle : jamais un

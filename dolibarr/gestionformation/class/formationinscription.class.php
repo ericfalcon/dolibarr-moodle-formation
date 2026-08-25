@@ -63,6 +63,11 @@ class FormationInscription extends CommonObject
             'type' => 'integer', 'label' => 'MoodleEnrolmentId', 'enabled' => 1,
             'visible' => 0, 'notnull' => 0, 'position' => 80,
         ],
+        'token' => [
+            'type' => 'varchar(64)', 'label' => 'Token', 'enabled' => 1,
+            'visible' => 0, 'notnull' => 0, 'index' => 1, 'position' => 90,
+            'help' => 'Utilisé pour le lien d\'émargement self-service (QR code)',
+        ],
         'date_creation' => [
             'type' => 'datetime', 'label' => 'DateCreation', 'enabled' => 1,
             'visible' => -2, 'notnull' => 1, 'position' => 500,
@@ -87,6 +92,7 @@ class FormationInscription extends CommonObject
     public $statut;
     public $fk_moodle_userid;
     public $fk_moodle_enrolment_id;
+    public $token;
     public $date_creation;
     public $tms;
     public $fk_user_creat;
@@ -101,6 +107,9 @@ class FormationInscription extends CommonObject
         $this->date_creation = dol_now();
         if (empty($this->statut)) {
             $this->statut = 'inscrit';
+        }
+        if (empty($this->token)) {
+            $this->token = bin2hex(random_bytes(24));
         }
         return $this->createCommon($user, $notrigger);
     }
@@ -118,6 +127,20 @@ class FormationInscription extends CommonObject
     public function delete(User $user, $notrigger = 0)
     {
         return $this->deleteCommon($user, $notrigger);
+    }
+
+    /**
+     * Retourne le token, en le générant et le persistant si l'inscription
+     * a été créée avant l'introduction du lien self-service (rétro-
+     * compatibilité, sans script de migration à faire tourner à part).
+     */
+    public function getOrCreateToken(User $user): string
+    {
+        if (empty($this->token)) {
+            $this->token = bin2hex(random_bytes(24));
+            $this->update($user);
+        }
+        return $this->token;
     }
 
     /**
@@ -141,5 +164,30 @@ class FormationInscription extends CommonObject
             }
         }
         return $result;
+    }
+
+    /**
+     * Recherche une inscription par son token self-service. Retourne
+     * null si aucun token ne correspond (jamais d'erreur SQL levée pour
+     * ne rien révéler de plus qu'un simple "lien invalide" côté public).
+     */
+    public function fetchByToken(string $token): ?self
+    {
+        if (empty($token)) {
+            return null;
+        }
+        $sql = 'SELECT rowid FROM ' . MAIN_DB_PREFIX . $this->table_element;
+        $sql .= " WHERE token = '" . $this->db->escape($token) . "'";
+        $sql .= ' AND entity IN (' . getEntity($this->element) . ')';
+
+        $resql = $this->db->query($sql);
+        if ($resql && $this->db->num_rows($resql) > 0) {
+            $obj = $this->db->fetch_object($resql);
+            $inscription = new self($this->db);
+            if ($inscription->fetch($obj->rowid) > 0) {
+                return $inscription;
+            }
+        }
+        return null;
     }
 }

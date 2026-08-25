@@ -144,3 +144,13 @@ ConnectionTimeToday=Temps de connexion (jour)
 NoActivityToday=aucune activité aujourd'hui
 Events=événements
 SingleEventNoTime=connexion ponctuelle, durée non mesurable
+
+ShowSelfCheckinLinks=Afficher les liens d'émargement personnels (self-service)
+SelfCheckinLinksHelp=Chaque participant peut confirmer sa présence lui-même via son lien personnel, valable ± %s minutes autour du créneau de la séance. Copier-coller ce lien pour générer un QR code avec l'outil de votre choix, si besoin.
+QrLinkInvalid=Ce lien n'est pas valide.
+QrOutsideWindow=Ce lien n'est pas actif en dehors du créneau de la séance.
+QrTechnicalError=Une erreur technique est survenue, réessayez ou contactez votre formateur.
+QrSuccess=Merci %s, votre présence a bien été enregistrée.
+QrAlreadyDone=Votre présence a déjà été enregistrée, %s.
+QrConfirmPrompt=Bonjour %s, confirmez votre présence à cette séance :
+QrConfirmButton=Je confirme ma présence
