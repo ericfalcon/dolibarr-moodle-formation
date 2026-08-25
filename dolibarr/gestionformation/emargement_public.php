@@ -104,12 +104,15 @@ if ($seance->fetch($seanceid) <= 0) {
                 $emargement->methode = 'qrcode';
                 $emargement->ip_signature = $_SERVER['REMOTE_ADDR'] ?? null;
 
-                // Utilisateur anonyme fourni par main.inc.php même en
-                // NOLOGIN, mais avec id=NULL (pas 0 comme on pourrait le
-                // supposer) — la colonne fk_user_creat étant NOT NULL,
-                // ça faisait échouer l'insertion (constaté le 25/08).
-                // id=0 est la convention Dolibarr pour une création
-                // depuis une page publique anonyme.
+                // fk_user_creat fixé DIRECTEMENT sur l'objet, plutôt que
+                // de compter sur $user->id (fourni par main.inc.php en
+                // NOLOGIN, mais à NULL et non 0 — a fait échouer
+                // l'insertion malgré un premier correctif sur $user->id,
+                // constaté le 25/08 même après mise à jour). En fixant
+                // la propriété avant l'appel à create(), on élimine
+                // toute dépendance à la valeur de l'objet $user global.
+                $emargement->fk_user_creat = 0;
+
                 global $user;
                 if (empty($user->id)) {
                     $user->id = 0;
