@@ -90,10 +90,13 @@ if ($action == 'refreshmoodle' && $user->hasRight('gestionformation', 'creer')) 
     } else {
         $moodleapi = new MoodleApi($db);
         $existingemargements = (new FormationEmargement($db))->fetchAllForSeance($seance->id);
-        // date() natif plutôt que dol_print_date('%m'/'%d'/'%Y') : ces
-        // spécificateurs de type strftime ne sont pas garantis sur toutes
-        // les configurations PHP (strftime est dépréciée depuis PHP 8.1).
-        $seancedaystart = dol_mktime(0, 0, 0, (int) date('n', $seance->date_seance), (int) date('j', $seance->date_seance), (int) date('Y', $seance->date_seance));
+        // dol_getdate() plutôt que date() natif : les deux doivent
+        // utiliser le même fuseau horaire que dol_mktime() ci-dessous
+        // (celui configuré dans Dolibarr), sinon écart selon que le
+        // serveur PHP tourne en UTC ou non (constaté : 2h de décalage
+        // le 25/08, serveur en UTC vs Europe/Paris en heure d'été).
+        $seancedateparts = dol_getdate($seance->date_seance);
+        $seancedaystart = dol_mktime(0, 0, 0, $seancedateparts['mon'], $seancedateparts['mday'], $seancedateparts['year']);
         $seancedayend = $seancedaystart + 86400;
         $matched = 0;
 

@@ -62,7 +62,10 @@ if ($seance->fetch($seanceid) <= 0) {
         // heure n'est renseignée sur la séance, on autorise toute la
         // journée de la date déclarée.
         $now = dol_now();
-        $daystart = dol_mktime(0, 0, 0, (int) date('n', $seance->date_seance), (int) date('j', $seance->date_seance), (int) date('Y', $seance->date_seance));
+        // dol_getdate() plutôt que date() natif : cf. correctif identique
+        // dans emargement.php (écart de fuseau horaire constaté le 25/08).
+        $seancedateparts = dol_getdate($seance->date_seance);
+        $daystart = dol_mktime(0, 0, 0, $seancedateparts['mon'], $seancedateparts['mday'], $seancedateparts['year']);
         $windowstart = $daystart - (GF_QRCODE_TOLERANCE_MINUTES * 60);
         $windowend = $daystart + 86400 + (GF_QRCODE_TOLERANCE_MINUTES * 60);
 
