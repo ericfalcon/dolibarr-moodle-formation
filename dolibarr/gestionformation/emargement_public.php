@@ -61,22 +61,32 @@ if ($seance->fetch($seanceid) <= 0) {
         // Fenêtre horaire : date de la séance ± tolérance. Si aucune
         // heure n'est renseignée sur la séance, on autorise toute la
         // journée de la date déclarée.
-        $now = dol_now();
-        // dol_getdate() plutôt que date() natif : cf. correctif identique
-        // dans emargement.php (écart de fuseau horaire constaté le 25/08).
-        $seancedateparts = dol_getdate($seance->date_seance);
-        $daystart = dol_mktime(0, 0, 0, $seancedateparts['mon'], $seancedateparts['mday'], $seancedateparts['year']);
-        $windowstart = $daystart - (GF_QRCODE_TOLERANCE_MINUTES * 60);
-        $windowend = $daystart + 86400 + (GF_QRCODE_TOLERANCE_MINUTES * 60);
+        //
+        // Construction explicite via DateTime + DateTimeZone('Europe/Paris'),
+        // sans dépendre du fuseau par défaut de PHP ni de la config
+        // Dolibarr : $seance->date_seance est un champ "date" pur, stocké
+        // en interne comme minuit UTC de ce jour-là (convention Dolibarr
+        // standard, indépendante du fuseau). Ajouter naïvement des heures
+        // françaises à ce minuit UTC produit un décalage de 2h en été
+        // (constaté le 25/08) — la conversion de fuseau doit être
+        // explicite, pas implicite.
+        $tzparis = new DateTimeZone('Europe/Paris');
+        $seancedatestring = date('Y-m-d', $seance->date_seance); // sûr : décalage positif Europe/Paris ne fait jamais changer de jour calendaire pour un minuit UTC
+
+        $windowstart = new DateTime($seancedatestring . ' 00:00:00', $tzparis);
+        $windowend = new DateTime($seancedatestring . ' 23:59:59', $tzparis);
 
         if ($seance->heure_debut) {
-            [$hh, $mm] = array_map('intval', explode(':', $seance->heure_debut));
-            $windowstart = $daystart + ($hh * 3600) + ($mm * 60) - (GF_QRCODE_TOLERANCE_MINUTES * 60);
+            $windowstart = new DateTime($seancedatestring . ' ' . $seance->heure_debut, $tzparis);
         }
         if ($seance->heure_fin) {
-            [$hh, $mm] = array_map('intval', explode(':', $seance->heure_fin));
-            $windowend = $daystart + ($hh * 3600) + ($mm * 60) + (GF_QRCODE_TOLERANCE_MINUTES * 60);
+            $windowend = new DateTime($seancedatestring . ' ' . $seance->heure_fin, $tzparis);
         }
+
+        $windowstart = $windowstart->getTimestamp() - (GF_QRCODE_TOLERANCE_MINUTES * 60);
+        $windowend = $windowend->getTimestamp() + (GF_QRCODE_TOLERANCE_MINUTES * 60);
+
+        $now = dol_now(); // timestamp Unix "brut", correct par construction (indépendant du fuseau)
 
         if ($now < $windowstart || $now > $windowend) {
             $error = 'OutsideWindow';

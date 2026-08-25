@@ -90,14 +90,13 @@ if ($action == 'refreshmoodle' && $user->hasRight('gestionformation', 'creer')) 
     } else {
         $moodleapi = new MoodleApi($db);
         $existingemargements = (new FormationEmargement($db))->fetchAllForSeance($seance->id);
-        // dol_getdate() plutôt que date() natif : les deux doivent
-        // utiliser le même fuseau horaire que dol_mktime() ci-dessous
-        // (celui configuré dans Dolibarr), sinon écart selon que le
-        // serveur PHP tourne en UTC ou non (constaté : 2h de décalage
-        // le 25/08, serveur en UTC vs Europe/Paris en heure d'été).
-        $seancedateparts = dol_getdate($seance->date_seance);
-        $seancedaystart = dol_mktime(0, 0, 0, $seancedateparts['mon'], $seancedateparts['mday'], $seancedateparts['year']);
-        $seancedayend = $seancedaystart + 86400;
+        // Construction explicite via DateTime + DateTimeZone('Europe/Paris') :
+        // cf. correctif identique et son explication dans emargement_public.php
+        // (mélange minuit UTC / heures françaises -> décalage de 2h en été).
+        $tzparis = new DateTimeZone('Europe/Paris');
+        $seancedatestring = date('Y-m-d', $seance->date_seance);
+        $seancedaystart = (new DateTime($seancedatestring . ' 00:00:00', $tzparis))->getTimestamp();
+        $seancedayend = (new DateTime($seancedatestring . ' 23:59:59', $tzparis))->getTimestamp() + 1;
         $matched = 0;
 
         foreach ($inscriptions as $insc) {
