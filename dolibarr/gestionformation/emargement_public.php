@@ -77,6 +77,9 @@ if ($seance->fetch($seanceid) <= 0) {
 
         if ($now < $windowstart || $now > $windowend) {
             $error = 'OutsideWindow';
+            $debugwindowstart = $windowstart;
+            $debugwindowend = $windowend;
+            $debugnow = $now;
         } else {
             $existingemargements = (new FormationEmargement($db))->fetchAllForSeance($seance->id);
             if (isset($existingemargements[$inscription->id])) {
@@ -129,7 +132,16 @@ header('Content-Type: text/html; charset=UTF-8');
 <?php if ($error == 'LinkInvalid'): ?>
   <div class="box err"><?php echo $langs->trans('QrLinkInvalid'); ?></div>
 <?php elseif ($error == 'OutsideWindow'): ?>
-  <div class="box err"><?php echo $langs->trans('QrOutsideWindow'); ?></div>
+  <div class="box err">
+    <?php echo $langs->trans('QrOutsideWindow'); ?>
+    <p style="font-size:0.85em; margin-top:10px;">
+      <?php echo $langs->trans('QrWindowDebug',
+        dol_print_date($debugwindowstart, 'dayhour'),
+        dol_print_date($debugwindowend, 'dayhour'),
+        dol_print_date($debugnow, 'dayhour')
+      ); ?>
+    </p>
+  </div>
 <?php elseif ($error == 'TechnicalError'): ?>
   <div class="box err"><?php echo $langs->trans('QrTechnicalError'); ?></div>
 <?php elseif ($success): ?>
