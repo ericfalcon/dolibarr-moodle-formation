@@ -69,6 +69,7 @@ Session=Session
 SessionsFor=Sessions de
 NewSession=Nouvelle session
 SessionCreated=Session créée
+SessionUpdated=Session mise à jour
 MaxAttendees=Effectif max
 MoodleGroupHelp=laisser vide pour générer automatiquement à la première inscription
 
@@ -103,6 +104,7 @@ Seances=Séances
 SeancesFor=Séances de
 NewSeance=Nouvelle séance
 SeanceCreated=Séance créée
+SeanceUpdated=Séance mise à jour
 DateSeance=Date
 HeureDebut=Heure début
 HeureFin=Heure fin

@@ -4,6 +4,10 @@
  * Occurrences physiques : une session présentielle a une ou plusieurs
  * séances ; une session mixte ponctue son parcours e-learning de
  * regroupements présentiels via ces mêmes séances.
+ *
+ * Deux identifiants distincts dans l'URL :
+ *  - id  = ID de la session (liste/création de séances)
+ *  - seid = ID de la séance à modifier (édition)
  */
 
 $gf_dir = __DIR__;
@@ -23,6 +27,7 @@ if (!$user->hasRight('gestionformation', 'lire')) {
 }
 
 $fk_session = GETPOST('id', 'int');
+$editseanceid = GETPOST('seid', 'int');
 $action = GETPOST('action', 'aZ09');
 
 $session = new FormationSession($db);
@@ -55,11 +60,35 @@ if ($action == 'add' && $user->hasRight('gestionformation', 'creer')) {
     }
 }
 
+// Mise à jour d'une séance existante.
+if ($action == 'update' && $user->hasRight('gestionformation', 'creer')) {
+    $seance = new FormationSeance($db);
+    if ($seance->fetch($editseanceid) > 0) {
+        $seance->numero_seance = GETPOST('numero_seance', 'int') ?: 1;
+        $seance->date_seance = GETPOST('date_seance', 'alpha') ? dol_stringtotime(GETPOST('date_seance', 'alpha')) : null;
+        $seance->heure_debut = GETPOST('heure_debut', 'alpha') ?: null;
+        $seance->heure_fin = GETPOST('heure_fin', 'alpha') ?: null;
+        $seance->lieu = GETPOST('lieu', 'alpha') ?: null;
+        $seance->type_seance = GETPOST('type_seance', 'alpha') ?: 'presentiel';
+
+        $result = $seance->update($user);
+        if ($result > 0) {
+            setEventMessages($langs->trans('SeanceUpdated'), null);
+            header('Location: seance.php?id=' . $fk_session);
+            exit;
+        } else {
+            setEventMessages($seance->error, $seance->errors, 'errors');
+        }
+    } else {
+        setEventMessages($langs->trans('ErrorRecordNotFound'), null, 'errors');
+    }
+}
+
 llxHeader('', $langs->trans('Seances'));
 
 print load_fiche_titre($langs->trans('SeancesFor') . ' ' . $session->ref . ' — ' . $formation->label, '', 'generic');
 
-if ($action != 'create') {
+if ($action != 'create' && $action != 'edit') {
     $seanceobj = new FormationSeance($db);
     $seances = $seanceobj->fetchAllForSession($fk_session);
 
@@ -87,31 +116,47 @@ if ($action != 'create') {
         print '<td>' . dol_escape_htmltag($s->heure_debut) . ' - ' . dol_escape_htmltag($s->heure_fin) . '</td>';
         print '<td>' . dol_escape_htmltag($s->lieu) . '</td>';
         print '<td>' . $langs->trans('TypeSeance' . ($s->type_seance == 'presentiel' ? 'Presentiel' : 'DistancielSynchrone')) . '</td>';
-        print '<td class="right"><a class="button smallpaddingimp" href="emargement.php?id=' . $s->id . '">' . $langs->trans('Emargement') . '</a></td>';
+        print '<td class="right">';
+        print '<a class="button smallpaddingimp" href="' . $_SERVER['PHP_SELF'] . '?id=' . $fk_session . '&action=edit&seid=' . $s->id . '">' . $langs->trans('Modify') . '</a> ';
+        print '<a class="button smallpaddingimp" href="emargement.php?id=' . $s->id . '">' . $langs->trans('Emargement') . '</a>';
+        print '</td>';
         print '</tr>';
     }
 
     print '</table>';
     print '</div>';
 } else {
+    $isedit = ($action == 'edit');
+    $editobj = null;
+    if ($isedit) {
+        $editobj = new FormationSeance($db);
+        if ($editobj->fetch($editseanceid) <= 0) {
+            header('Location: seance.php?id=' . $fk_session);
+            exit;
+        }
+    }
+
     print '<form method="POST" action="' . $_SERVER['PHP_SELF'] . '?id=' . $fk_session . '">';
     print '<input type="hidden" name="token" value="' . newToken() . '">';
-    print '<input type="hidden" name="action" value="add">';
+    print '<input type="hidden" name="action" value="' . ($isedit ? 'update' : 'add') . '">';
+    if ($isedit) {
+        print '<input type="hidden" name="seid" value="' . $editobj->id . '">';
+    }
 
     print '<table class="border centpercent">';
-    print '<tr><td class="titlefield">#</td><td><input type="number" name="numero_seance" value="1" min="1"></td></tr>';
-    print '<tr><td class="fieldrequired">' . $langs->trans('DateSeance') . '</td><td><input type="date" name="date_seance" required></td></tr>';
-    print '<tr><td>' . $langs->trans('HeureDebut') . '</td><td><input type="time" name="heure_debut"></td></tr>';
-    print '<tr><td>' . $langs->trans('HeureFin') . '</td><td><input type="time" name="heure_fin"></td></tr>';
-    print '<tr><td>' . $langs->trans('Lieu') . '</td><td><input type="text" name="lieu" class="minwidth300"></td></tr>';
+    print '<tr><td class="titlefield">#</td><td><input type="number" name="numero_seance" value="' . ($isedit ? (int) $editobj->numero_seance : 1) . '" min="1"></td></tr>';
+    print '<tr><td class="fieldrequired">' . $langs->trans('DateSeance') . '</td><td><input type="date" name="date_seance" value="' . ($isedit && $editobj->date_seance ? date('Y-m-d', $editobj->date_seance) : '') . '" required></td></tr>';
+    print '<tr><td>' . $langs->trans('HeureDebut') . '</td><td><input type="time" name="heure_debut" value="' . ($isedit ? dol_escape_htmltag($editobj->heure_debut) : '') . '"></td></tr>';
+    print '<tr><td>' . $langs->trans('HeureFin') . '</td><td><input type="time" name="heure_fin" value="' . ($isedit ? dol_escape_htmltag($editobj->heure_fin) : '') . '"></td></tr>';
+    print '<tr><td>' . $langs->trans('Lieu') . '</td><td><input type="text" name="lieu" class="minwidth300" value="' . ($isedit ? dol_escape_htmltag($editobj->lieu) : '') . '"></td></tr>';
     print '<tr><td>' . $langs->trans('TypeSeance') . '</td><td>';
     print '<select name="type_seance">';
-    print '<option value="presentiel">' . $langs->trans('TypeSeancePresentiel') . '</option>';
-    print '<option value="distanciel_synchrone">' . $langs->trans('TypeSeanceDistancielSynchrone') . '</option>';
+    print '<option value="presentiel"' . ($isedit && $editobj->type_seance == 'presentiel' ? ' selected' : '') . '>' . $langs->trans('TypeSeancePresentiel') . '</option>';
+    print '<option value="distanciel_synchrone"' . ($isedit && $editobj->type_seance == 'distanciel_synchrone' ? ' selected' : '') . '>' . $langs->trans('TypeSeanceDistancielSynchrone') . '</option>';
     print '</select></td></tr>';
     print '</table>';
 
-    print '<div class="center"><br><input type="submit" class="button button-save" value="' . $langs->trans('Create') . '"></div>';
+    print '<div class="center"><br><input type="submit" class="button button-save" value="' . $langs->trans($isedit ? 'Save' : 'Create') . '"></div>';
     print '</form>';
 }
 

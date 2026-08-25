@@ -4,6 +4,10 @@
  * Le champ fk_moodle_group n'apparaît en saisie que si la formation
  * rattachée a une composante distancielle ou mixte — une session
  * 100% présentielle n'a jamais besoin de nom de groupe Moodle.
+ *
+ * Deux identifiants distincts dans l'URL :
+ *  - id  = ID de la formation (liste/création de sessions)
+ *  - sid = ID de la session à modifier (édition)
  */
 
 $gf_dir = __DIR__;
@@ -22,6 +26,7 @@ if (!$user->hasRight('gestionformation', 'lire')) {
 }
 
 $fk_formation = GETPOST('id', 'int');
+$editsessionid = GETPOST('sid', 'int');
 $action = GETPOST('action', 'aZ09');
 
 $formation = new Formation($db);
@@ -51,11 +56,34 @@ if ($action == 'add' && $user->hasRight('gestionformation', 'creer')) {
     }
 }
 
+// Mise à jour d'une session existante.
+if ($action == 'update' && $user->hasRight('gestionformation', 'creer')) {
+    $session = new FormationSession($db);
+    if ($session->fetch($editsessionid) > 0) {
+        $session->ref = GETPOST('ref', 'alpha');
+        $session->date_debut_globale = GETPOST('date_debut_globale', 'alpha') ? dol_stringtotime(GETPOST('date_debut_globale', 'alpha')) : null;
+        $session->date_fin_globale = GETPOST('date_fin_globale', 'alpha') ? dol_stringtotime(GETPOST('date_fin_globale', 'alpha')) : null;
+        $session->moodle_group_name = $formation->hasElearningComponent() ? GETPOST('moodle_group_name', 'alpha') : null;
+        $session->effectif_max = GETPOST('effectif_max', 'int') ?: null;
+
+        $result = $session->update($user);
+        if ($result > 0) {
+            setEventMessages($langs->trans('SessionUpdated'), null);
+            header('Location: session.php?id=' . $fk_formation);
+            exit;
+        } else {
+            setEventMessages($session->error, $session->errors, 'errors');
+        }
+    } else {
+        setEventMessages($langs->trans('ErrorRecordNotFound'), null, 'errors');
+    }
+}
+
 llxHeader('', $langs->trans('Sessions'));
 
 print load_fiche_titre($langs->trans('SessionsFor') . ' ' . $formation->ref . ' — ' . $formation->label, '', 'generic');
 
-if ($action != 'create') {
+if ($action != 'create' && $action != 'edit') {
     // Liste des sessions existantes.
     $sessionobj = new FormationSession($db);
     $sessions = $sessionobj->fetchAllForFormation($fk_formation);
@@ -70,10 +98,11 @@ if ($action != 'create') {
     print '<td>' . $langs->trans('DateEnd') . '</td>';
     print '<td>' . $langs->trans('GroupName') . '</td>';
     print '<td class="right">' . $langs->trans('MaxAttendees') . '</td>';
+    print '<td class="right"></td>';
     print '</tr>';
 
     if (empty($sessions)) {
-        print '<tr><td colspan="5" class="opacitymedium">' . $langs->trans('NoRecordFound') . '</td></tr>';
+        print '<tr><td colspan="6" class="opacitymedium">' . $langs->trans('NoRecordFound') . '</td></tr>';
     }
 
     foreach ($sessions as $s) {
@@ -83,31 +112,45 @@ if ($action != 'create') {
         print '<td>' . ($s->date_fin_globale ? dol_print_date($s->date_fin_globale, 'day') : '') . '</td>';
         print '<td>' . dol_escape_htmltag($s->moodle_group_name) . '</td>';
         print '<td class="right">' . ($s->effectif_max ?: '') . '</td>';
+        print '<td class="right"><a class="button smallpaddingimp" href="' . $_SERVER['PHP_SELF'] . '?id=' . $fk_formation . '&action=edit&sid=' . $s->id . '">' . $langs->trans('Modify') . '</a></td>';
         print '</tr>';
     }
 
     print '</table>';
     print '</div>';
 } else {
-    // Formulaire de création.
+    // Formulaire de création ou d'édition.
+    $isedit = ($action == 'edit');
+    $editobj = null;
+    if ($isedit) {
+        $editobj = new FormationSession($db);
+        if ($editobj->fetch($editsessionid) <= 0) {
+            header('Location: session.php?id=' . $fk_formation);
+            exit;
+        }
+    }
+
     print '<form method="POST" action="' . $_SERVER['PHP_SELF'] . '?id=' . $fk_formation . '">';
     print '<input type="hidden" name="token" value="' . newToken() . '">';
-    print '<input type="hidden" name="action" value="add">';
+    print '<input type="hidden" name="action" value="' . ($isedit ? 'update' : 'add') . '">';
+    if ($isedit) {
+        print '<input type="hidden" name="sid" value="' . $editobj->id . '">';
+    }
 
     print '<table class="border centpercent">';
-    print '<tr><td class="fieldrequired titlefield">' . $langs->trans('Ref') . '</td><td><input type="text" name="ref" required></td></tr>';
-    print '<tr><td>' . $langs->trans('DateStart') . '</td><td><input type="date" name="date_debut_globale"></td></tr>';
-    print '<tr><td>' . $langs->trans('DateEnd') . '</td><td><input type="date" name="date_fin_globale"></td></tr>';
+    print '<tr><td class="fieldrequired titlefield">' . $langs->trans('Ref') . '</td><td><input type="text" name="ref" value="' . ($isedit ? dol_escape_htmltag($editobj->ref) : '') . '" required></td></tr>';
+    print '<tr><td>' . $langs->trans('DateStart') . '</td><td><input type="date" name="date_debut_globale" value="' . ($isedit && $editobj->date_debut_globale ? date('Y-m-d', $editobj->date_debut_globale) : '') . '"></td></tr>';
+    print '<tr><td>' . $langs->trans('DateEnd') . '</td><td><input type="date" name="date_fin_globale" value="' . ($isedit && $editobj->date_fin_globale ? date('Y-m-d', $editobj->date_fin_globale) : '') . '"></td></tr>';
 
     if ($formation->hasElearningComponent()) {
         print '<tr><td>' . $langs->trans('GroupName') . ' <span class="opacitymedium">(' . $langs->trans('MoodleGroupHelp') . ')</span></td>';
-        print '<td><input type="text" name="moodle_group_name" placeholder="Session_' . dol_print_date(dol_now(), '%Y-%m') . '"></td></tr>';
+        print '<td><input type="text" name="moodle_group_name" value="' . ($isedit ? dol_escape_htmltag($editobj->moodle_group_name) : '') . '" placeholder="Session_' . dol_print_date(dol_now(), '%Y-%m') . '"></td></tr>';
     }
 
-    print '<tr><td>' . $langs->trans('MaxAttendees') . '</td><td><input type="number" name="effectif_max"></td></tr>';
+    print '<tr><td>' . $langs->trans('MaxAttendees') . '</td><td><input type="number" name="effectif_max" value="' . ($isedit ? (int) $editobj->effectif_max : '') . '"></td></tr>';
     print '</table>';
 
-    print '<div class="center"><br><input type="submit" class="button button-save" value="' . $langs->trans('Create') . '"></div>';
+    print '<div class="center"><br><input type="submit" class="button button-save" value="' . $langs->trans($isedit ? 'Save' : 'Create') . '"></div>';
     print '</form>';
 }
 
