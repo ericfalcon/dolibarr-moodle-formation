@@ -143,3 +143,4 @@ RefreshConnectionTime=Rafraîchir les temps de connexion (aujourd'hui)
 ConnectionTimeToday=Temps de connexion (jour)
 NoActivityToday=aucune activité aujourd'hui
 Events=événements
+SingleEventNoTime=connexion ponctuelle, durée non mesurable

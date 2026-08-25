@@ -121,9 +121,24 @@ if ($action == 'refreshmoodle' && $user->hasRight('gestionformation', 'creer')) 
                 $emargement->fk_seance = $seance->id;
                 $emargement->fk_inscription = $insc->id;
                 $emargement->methode = 'distanciel_log';
+
+                // Durée de connexion du jour (amplitude premier/dernier
+                // événement), en plus du simple horodatage — c'est elle
+                // qu'on affiche ensuite, pas juste "connecté à 13:09".
+                $durationresult = $moodleapi->getDailyConnectionTime($formation->fk_moodle_course, $insc->email, $seancedaystart);
+                if ($durationresult && !empty($durationresult['found'])) {
+                    $emargement->duree_secondes = $durationresult['totalseconds'];
+                }
+
                 if ($emargement->create($user) > 0) {
                     $matched++;
-                    $refreshdebug[$insc->id] = $langs->trans('DebugMatched') . ' : ' . dol_print_date($status['lastaccess'], 'dayhour');
+                    $durationlabel = '';
+                    if (!empty($emargement->duree_secondes)) {
+                        $dh = floor($emargement->duree_secondes / 3600);
+                        $dm = floor(($emargement->duree_secondes % 3600) / 60);
+                        $durationlabel = ' — ' . ($dh > 0 ? $dh . 'h' : '') . sprintf('%02d', $dm) . 'min';
+                    }
+                    $refreshdebug[$insc->id] = $langs->trans('DebugMatched') . ' : ' . dol_print_date($status['lastaccess'], 'dayhour') . $durationlabel;
                     if ($insc->statut == 'inscrit') {
                         $insc->statut = 'present';
                         $insc->update($user);
@@ -183,7 +198,7 @@ print '<td class="center">' . $langs->trans('Present') . '</td>';
 print '<td>' . $langs->trans('Lastname') . '</td>';
 print '<td>' . $langs->trans('Firstname') . '</td>';
 print '<td>' . $langs->trans('Methode') . '</td>';
-print '<td>' . $langs->trans('DateHeureSignature') . '</td>';
+print '<td>' . ($seance->type_seance == 'distanciel_synchrone' ? $langs->trans('ConnectionTimeToday') : $langs->trans('DateHeureSignature')) . '</td>';
 print '</tr>';
 
 if (empty($inscriptions)) {
@@ -209,7 +224,22 @@ foreach ($inscriptions as $insc) {
     print '<td>' . dol_escape_htmltag($insc->lastname) . '</td>';
     print '<td>' . dol_escape_htmltag($insc->firstname) . '</td>';
     print '<td>' . ($existing ? $langs->trans($methodelabels[$existing->methode] ?? $existing->methode) : '') . '</td>';
-    print '<td>' . ($existing ? dol_print_date($existing->date_heure_signature, 'dayhour') : '') . '</td>';
+
+    print '<td>';
+    if ($existing && $existing->methode == 'distanciel_log') {
+        if (!empty($existing->duree_secondes)) {
+            $dh = floor($existing->duree_secondes / 3600);
+            $dm = floor(($existing->duree_secondes % 3600) / 60);
+            print ($dh > 0 ? $dh . 'h' : '') . sprintf('%02d', $dm) . 'min';
+            print ' <span class="opacitymedium">(' . dol_print_date($existing->date_heure_signature, 'dayhour') . ')</span>';
+        } else {
+            print '<span class="opacitymedium">' . $langs->trans('SingleEventNoTime') . ' (' . dol_print_date($existing->date_heure_signature, 'dayhour') . ')</span>';
+        }
+    } elseif ($existing) {
+        print dol_print_date($existing->date_heure_signature, 'dayhour');
+    }
+    print '</td>';
+
     print '</tr>';
 }
 

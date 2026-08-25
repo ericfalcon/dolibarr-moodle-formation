@@ -49,6 +49,11 @@ class FormationEmargement extends CommonObject
             'type' => 'varchar(64)', 'label' => 'IpSignature', 'enabled' => 1,
             'visible' => 0, 'notnull' => 0, 'position' => 50,
         ],
+        'duree_secondes' => [
+            'type' => 'integer', 'label' => 'DureeSecondes', 'enabled' => 1,
+            'visible' => 1, 'notnull' => 0, 'position' => 55,
+            'help' => 'Durée de connexion estimée (secondes) — uniquement pour methode=distanciel_log',
+        ],
         'fk_user_creat' => [
             'type' => 'integer:User:user/class/user.class.php', 'label' => 'UserAuthor', 'enabled' => 1,
             'visible' => -2, 'notnull' => 1, 'position' => 510,
@@ -62,6 +67,7 @@ class FormationEmargement extends CommonObject
     public $date_heure_signature;
     public $methode;
     public $ip_signature;
+    public $duree_secondes;
     public $fk_user_creat;
 
     public function __construct(DoliDB $db)
