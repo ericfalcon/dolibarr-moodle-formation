@@ -105,8 +105,15 @@ if ($seance->fetch($seanceid) <= 0) {
                 $emargement->ip_signature = $_SERVER['REMOTE_ADDR'] ?? null;
 
                 // Utilisateur anonyme fourni par main.inc.php même en
-                // NOLOGIN (id=0) : pas besoin d'en instancier un autre.
+                // NOLOGIN, mais avec id=NULL (pas 0 comme on pourrait le
+                // supposer) — la colonne fk_user_creat étant NOT NULL,
+                // ça faisait échouer l'insertion (constaté le 25/08).
+                // id=0 est la convention Dolibarr pour une création
+                // depuis une page publique anonyme.
                 global $user;
+                if (empty($user->id)) {
+                    $user->id = 0;
+                }
 
                 if ($emargement->create($user) > 0) {
                     $success = true;
