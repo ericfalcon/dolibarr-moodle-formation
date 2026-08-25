@@ -98,35 +98,37 @@ if ($seance->fetch($seanceid) <= 0) {
             if (isset($existingemargements[$inscription->id])) {
                 $alreadydone = true;
             } elseif ($action == 'confirm') {
-                $emargement = new FormationEmargement($db);
-                $emargement->fk_seance = $seance->id;
-                $emargement->fk_inscription = $inscription->id;
-                $emargement->methode = 'qrcode';
-                $emargement->ip_signature = $_SERVER['REMOTE_ADDR'] ?? null;
+                // INSERT SQL direct plutôt que FormationEmargement::create() :
+                // le passage par CommonObject::createCommon() a échoué sur
+                // fk_user_creat malgré deux correctifs successifs ($user->id
+                // puis fixation directe de la propriété), sans qu'on puisse
+                // observer la cause exacte sans accès de debug en direct au
+                // serveur. Un INSERT explicite élimine toute ambiguïté sur
+                // ce que Dolibarr fait en interne pour ce cas précis
+                // (création anonyme depuis une page publique NOLOGIN).
+                $ip = $_SERVER['REMOTE_ADDR'] ?? null;
+                $sqlinsert = 'INSERT INTO ' . MAIN_DB_PREFIX . 'formation_emargement';
+                $sqlinsert .= ' (entity, fk_seance, fk_inscription, date_heure_signature, methode, ip_signature, fk_user_creat)';
+                $sqlinsert .= ' VALUES (';
+                $sqlinsert .= (int) $conf->entity . ', ';
+                $sqlinsert .= (int) $seance->id . ', ';
+                $sqlinsert .= (int) $inscription->id . ', ';
+                $sqlinsert .= "'" . $db->idate(dol_now()) . "', ";
+                $sqlinsert .= "'qrcode', ";
+                $sqlinsert .= ($ip ? "'" . $db->escape($ip) . "'" : 'NULL') . ', ';
+                $sqlinsert .= '0)';
 
-                // fk_user_creat fixé DIRECTEMENT sur l'objet, plutôt que
-                // de compter sur $user->id (fourni par main.inc.php en
-                // NOLOGIN, mais à NULL et non 0 — a fait échouer
-                // l'insertion malgré un premier correctif sur $user->id,
-                // constaté le 25/08 même après mise à jour). En fixant
-                // la propriété avant l'appel à create(), on élimine
-                // toute dépendance à la valeur de l'objet $user global.
-                $emargement->fk_user_creat = 0;
-
-                global $user;
-                if (empty($user->id)) {
-                    $user->id = 0;
-                }
-
-                if ($emargement->create($user) > 0) {
+                $resqlinsert = $db->query($sqlinsert);
+                if ($resqlinsert) {
                     $success = true;
                     if ($inscription->statut == 'inscrit') {
-                        $inscription->statut = 'present';
-                        $inscription->update($user);
+                        $sqlupdate = 'UPDATE ' . MAIN_DB_PREFIX . 'formation_inscription';
+                        $sqlupdate .= " SET statut = 'present' WHERE rowid = " . (int) $inscription->id;
+                        $db->query($sqlupdate);
                     }
                 } else {
                     $error = 'TechnicalError';
-                    $debugerrordetail = $emargement->error ?: implode(' / ', $emargement->errors);
+                    $debugerrordetail = $db->lasterror();
                 }
             }
         }
@@ -138,7 +140,7 @@ if ($seance->fetch($seanceid) <= 0) {
 header('Content-Type: text/html; charset=UTF-8');
 ?>
 <!DOCTYPE html>
-<!-- gf-build-marker: 2026-08-25-fk_user_creat-fix-03 -->
+<!-- gf-build-marker: 2026-08-25-raw-sql-insert-04 -->
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
