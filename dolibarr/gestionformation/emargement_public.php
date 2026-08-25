@@ -138,6 +138,7 @@ if ($seance->fetch($seanceid) <= 0) {
 header('Content-Type: text/html; charset=UTF-8');
 ?>
 <!DOCTYPE html>
+<!-- gf-build-marker: 2026-08-25-fk_user_creat-fix-03 -->
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
