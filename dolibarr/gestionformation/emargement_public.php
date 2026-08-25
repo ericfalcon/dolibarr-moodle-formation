@@ -116,6 +116,7 @@ if ($seance->fetch($seanceid) <= 0) {
                     }
                 } else {
                     $error = 'TechnicalError';
+                    $debugerrordetail = $emargement->error ?: implode(' / ', $emargement->errors);
                 }
             }
         }
@@ -156,7 +157,12 @@ header('Content-Type: text/html; charset=UTF-8');
     </p>
   </div>
 <?php elseif ($error == 'TechnicalError'): ?>
-  <div class="box err"><?php echo $langs->trans('QrTechnicalError'); ?></div>
+  <div class="box err">
+    <?php echo $langs->trans('QrTechnicalError'); ?>
+    <?php if (!empty($debugerrordetail)): ?>
+      <p style="font-size:0.8em; margin-top:10px; word-break:break-word;"><?php echo dol_escape_htmltag($debugerrordetail); ?></p>
+    <?php endif; ?>
+  </div>
 <?php elseif ($success): ?>
   <div class="box ok"><?php echo $langs->trans('QrSuccess', dol_escape_htmltag($inscription->firstname)); ?></div>
 <?php elseif ($alreadydone): ?>
