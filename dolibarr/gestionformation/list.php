@@ -33,7 +33,7 @@ $offset = $page * $limit;
 
 llxHeader('', $langs->trans('Formations'));
 
-print load_fiche_titre($langs->trans('Formations'), $user->admin ? '<a href="' . dol_buildpath('/gestionformation/admin/setup.php', 1) . '" class="button">' . $langs->trans('Setup') . '</a>' : '', 'generic');
+print load_fiche_titre($langs->trans('Formations'), $user->admin ? '<a href="' . gestionformation_url('admin/setup.php') . '" class="button">' . $langs->trans('Setup') . '</a>' : '', 'generic');
 
 // Filtres
 print '<form method="GET" action="' . $_SERVER['PHP_SELF'] . '">';

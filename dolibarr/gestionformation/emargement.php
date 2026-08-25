@@ -187,13 +187,10 @@ if ($seance->type_seance == 'distanciel_synchrone') {
         print '<p class="opacitymedium">' . $langs->trans('SelfCheckinLinksHelp', 30) . '</p>';
         print '<table class="noborder centpercent"><tr class="liste_titre"><td>' . $langs->trans('Lastname') . '</td><td>' . $langs->trans('Firstname') . '</td><td>Lien</td></tr>';
 
-        // URL absolue construite depuis la requête HTTP, indépendamment
-        // du réglage Dolibarr "URL racine de l'application" (souvent
-        // laissé vide, ce qui faisait dol_buildpath(...,1) retomber
-        // silencieusement sur un chemin relatif sans domaine).
-        $httpscheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
-        $httphost = $_SERVER['HTTP_HOST'] ?? '';
-        $baseurl = $httpscheme . '://' . $httphost . dol_buildpath('/gestionformation/emargement_public.php', 0);
+        // URL absolue self-service via le helper centralisé (cf. bootstrap.php) :
+        // dol_buildpath a injecté le chemin disque du serveur sur cette
+        // installation, aussi bien en type relatif qu'absolu.
+        $baseurl = gestionformation_url('emargement_public.php', true);
 
         foreach ($inscriptions as $insctoken) {
             if (isset($existingemargements[$insctoken->id])) {

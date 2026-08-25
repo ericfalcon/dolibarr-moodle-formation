@@ -138,7 +138,7 @@ if ($action == 'create') {
         print ' <span class="opacitymedium">(' . $langs->trans('SelectedFromMoodleCatalog') . ')</span></td>';
     } else {
         print '<td><input type="number" name="fk_moodle_course" placeholder="' . $langs->trans('LeaveEmptyIfNotApplicable') . '">';
-        print ' <span class="opacitymedium"><a href="' . dol_buildpath('/gestionformation/moodle_import.php', 1) . '">' . $langs->trans('BrowseMoodleCatalogInstead') . '</a></span></td>';
+        print ' <span class="opacitymedium"><a href="' . gestionformation_url('moodle_import.php') . '">' . $langs->trans('BrowseMoodleCatalogInstead') . '</a></span></td>';
     }
     print '</tr>';
 

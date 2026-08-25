@@ -32,3 +32,32 @@ unset($gf_i, $gf_path, $gf_dir, $gf_levels);
 if (!$res) {
     die('Impossible de charger main.inc.php');
 }
+
+if (!function_exists('gestionformation_url')) {
+    /**
+     * Construit une URL relative au dossier du fichier appelant courant,
+     * à partir de $_SERVER['PHP_SELF'] plutôt que dol_buildpath() : sur
+     * cette installation, dol_buildpath a injecté le chemin disque du
+     * serveur (/home/xxxxx/...) dans les URLs générées, même avec le
+     * type "relatif" — constaté le 25/08 sur les liens d'émargement.
+     * Définir une fonction ici est sûr (contrairement à l'erreur commise
+     * plus haut avec l'include) : une fonction n'exécute aucun include,
+     * elle ne piège donc aucune variable dans une portée locale.
+     *
+     * @param string $relativepath Chemin relatif au dossier du fichier
+     *                              appelant (ex. 'admin/setup.php', 'card.php')
+     * @param bool   $absolute     Inclure schéma+domaine (pour un lien
+     *                              destiné à sortir de la session Dolibarr,
+     *                              ex. lien self-service d'émargement)
+     */
+    function gestionformation_url(string $relativepath, bool $absolute = false): string
+    {
+        $path = rtrim(dirname($_SERVER['PHP_SELF']), '/') . '/' . ltrim($relativepath, '/');
+        if (!$absolute) {
+            return $path;
+        }
+        $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+        $host = $_SERVER['HTTP_HOST'] ?? '';
+        return $scheme . '://' . $host . $path;
+    }
+}

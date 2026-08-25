@@ -54,7 +54,7 @@ print load_fiche_titre($langs->trans('ImportMoodleCatalog'), '', 'generic');
 $moodleapi = new MoodleApi($db);
 
 if (!$moodleapi->isConfigured()) {
-    print '<div class="warning">' . $langs->trans('MoodleNotConfigured') . ' — <a href="' . dol_buildpath('/gestionformation/admin/setup.php', 1) . '">' . $langs->trans('Setup') . '</a></div>';
+    print '<div class="warning">' . $langs->trans('MoodleNotConfigured') . ' — <a href="' . gestionformation_url('admin/setup.php') . '">' . $langs->trans('Setup') . '</a></div>';
     llxFooter();
     $db->close();
     exit;
@@ -122,7 +122,7 @@ if (empty($catalog)) {
 
         if (!$alreadyimported) {
             // Créer une nouvelle formation, pré-remplie.
-            $createurl = dol_buildpath('/gestionformation/card.php', 1)
+            $createurl = gestionformation_url('card.php')
                 . '?action=create'
                 . '&moodle_courseid=' . (int) $course['courseid']
                 . '&moodle_label=' . urlencode($course['fullname']);
