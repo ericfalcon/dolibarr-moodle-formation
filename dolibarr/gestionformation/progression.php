@@ -114,9 +114,22 @@ foreach ($inscriptions as $insc) {
         } elseif (empty($data['status']['found'])) {
             print '<td class="center" colspan="3"><span class="opacitymedium">' . $langs->trans('NotFoundOnMoodle') . '</span></td>';
         } else {
+            // "Dernière connexion" prend la valeur la plus tardive entre
+            // les deux sources (mdl_user_lastaccess et logs bruts), pour
+            // ne jamais afficher "Jamais" alors qu'une activité a été
+            // détectée par ailleurs (incohérence constatée le 25/08 :
+            // "Test Test" avait 1 session détectée dans les logs bruts
+            // mais "Jamais" via mdl_user_lastaccess, qui ne se met à
+            // jour que sur une navigation complète, pas sur tout
+            // événement journalisé).
+            $lastaccessunified = max(
+                (int) ($data['status']['lastaccess'] ?? 0),
+                (int) ($data['total']['lastaccess'] ?? 0)
+            );
+
             print '<td class="center">' . (int) $data['status']['progress'] . '%</td>';
             print '<td class="center">' . ($data['status']['completed'] ? img_picto($langs->trans('Yes'), 'statut4') : img_picto($langs->trans('No'), 'statut0')) . '</td>';
-            print '<td>' . ($data['status']['lastaccess'] ? dol_print_date($data['status']['lastaccess'], 'dayhour') : '<span class="opacitymedium">' . $langs->trans('Never') . '</span>') . '</td>';
+            print '<td>' . ($lastaccessunified ? dol_print_date($lastaccessunified, 'dayhour') : '<span class="opacitymedium">' . $langs->trans('Never') . '</span>') . '</td>';
         }
 
         // Temps cumulé.
@@ -124,7 +137,7 @@ foreach ($inscriptions as $insc) {
         if (!empty($data['totalerror'])) {
             print '<span class="error">' . dol_escape_htmltag($data['totalerror']) . '</span>';
         } elseif (empty($data['total']['found']) || empty($data['total']['eventcount'])) {
-            print '<span class="opacitymedium">' . $langs->trans('NoActivityToday') . '</span>';
+            print '<span class="opacitymedium">' . $langs->trans('NoActivityOnPeriod') . '</span>';
         } else {
             $h = floor($data['total']['totalseconds'] / 3600);
             $m = floor(($data['total']['totalseconds'] % 3600) / 60);
