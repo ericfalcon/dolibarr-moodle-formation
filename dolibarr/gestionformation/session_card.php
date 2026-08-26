@@ -202,7 +202,11 @@ if ($action == 'addinscription' && $user->hasRight('gestionformation', 'creer'))
 
 llxHeader('', $langs->trans('Session'));
 
-print load_fiche_titre($session->ref . ' — ' . $formation->label, '<a class="butAction" href="seance.php?id=' . $session->id . '">' . $langs->trans('Seances') . '</a>', 'generic');
+$titleactions = '<a class="butAction" href="seance.php?id=' . $session->id . '">' . $langs->trans('Seances') . '</a>';
+if ($formation->hasElearningComponent() && !empty($formation->fk_moodle_course)) {
+    $titleactions .= ' <a class="butAction" href="progression.php?id=' . $session->id . '">' . $langs->trans('ProgressTracking') . '</a>';
+}
+print load_fiche_titre($session->ref . ' — ' . $formation->label, $titleactions, 'generic');
 
 print '<table class="border centpercent">';
 print '<tr><td class="titlefield">' . $langs->trans('Formation') . '</td><td><a href="card.php?id=' . $formation->id . '">' . dol_escape_htmltag($formation->ref) . ' — ' . dol_escape_htmltag($formation->label) . '</a></td></tr>';

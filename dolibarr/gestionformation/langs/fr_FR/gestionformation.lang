@@ -155,3 +155,16 @@ QrSuccess=Merci %s, votre présence a bien été enregistrée.
 QrAlreadyDone=Votre présence a déjà été enregistrée, %s.
 QrConfirmPrompt=Bonjour %s, confirmez votre présence à cette séance :
 QrConfirmButton=Je confirme ma présence
+
+ProgressTracking=Suivi de progression
+ProgressTrackingFor=Suivi de progression —
+ProgressTrackingHelp=Progression, complétion et temps de connexion cumulé sur la période de la session — utile pour la justification d'heures auprès d'un financeur.
+RefreshProgress=Rafraîchir depuis Moodle
+Progress=Progression
+Completed=Terminé
+LastAccess=Dernière connexion
+TotalConnectionTime=Temps cumulé
+NotFoundOnMoodle=introuvable sur Moodle
+Never=jamais
+DaysActive=jour(s) actif(s)
+ConnectionTimeDisclaimer=Le temps de connexion est une estimation calculée à partir de l'amplitude entre les événements de connexion enregistrés (premier et dernier accès de chaque jour), et non une mesure de temps de travail effectif garantie. À utiliser comme indicateur, pas comme preuve absolue.

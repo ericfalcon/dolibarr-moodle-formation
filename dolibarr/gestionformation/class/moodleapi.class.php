@@ -115,6 +115,26 @@ class MoodleApi
     }
 
     /**
+     * Appelle local_dolibarrsync_get_total_connection_time : cumul du
+     * temps de connexion sur une période (justification financeur).
+     *
+     * @param int $courseid
+     * @param string $email
+     * @param int $datestart Timestamp Unix de début de période
+     * @param int $dateend   Timestamp Unix de fin (0 = maintenant)
+     * @return array|false
+     */
+    public function getTotalConnectionTime(int $courseid, string $email, int $datestart, int $dateend = 0)
+    {
+        return $this->call('local_dolibarrsync_get_total_connection_time', [
+            'courseid'  => $courseid,
+            'useremail' => $email,
+            'datestart' => $datestart,
+            'dateend'   => $dateend,
+        ]);
+    }
+
+    /**
      * Effectue l'appel REST brut vers Moodle et décode la réponse JSON.
      *
      * @param string $function Nom de la fonction externe Moodle

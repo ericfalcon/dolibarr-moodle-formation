@@ -40,6 +40,13 @@ $functions = [
         'type'        => 'read',
         'ajax'        => false,
     ],
+    'local_dolibarrsync_get_total_connection_time' => [
+        'classname'   => 'local_dolibarrsync\external\get_total_connection_time',
+        'methodname'  => 'execute',
+        'description' => 'Cumule un temps de connexion estimé sur une période donnée (ex. justification financeur pour une session).',
+        'type'        => 'read',
+        'ajax'        => false,
+    ],
 ];
 
 $services = [
