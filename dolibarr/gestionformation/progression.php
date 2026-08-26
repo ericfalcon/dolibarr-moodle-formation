@@ -129,7 +129,7 @@ foreach ($inscriptions as $insc) {
             $h = floor($data['total']['totalseconds'] / 3600);
             $m = floor(($data['total']['totalseconds'] % 3600) / 60);
             print ($h > 0 ? $h . 'h' : '') . sprintf('%02d', $m) . 'min';
-            print ' <span class="opacitymedium">(' . $data['total']['activedays'] . ' ' . $langs->trans('DaysActive') . ')</span>';
+            print ' <span class="opacitymedium">(' . $data['total']['sessioncount'] . ' ' . $langs->trans('SessionsDetected') . ', ' . $data['total']['activedays'] . ' ' . $langs->trans('DaysActive') . ')</span>';
         }
         print '</td>';
     }
