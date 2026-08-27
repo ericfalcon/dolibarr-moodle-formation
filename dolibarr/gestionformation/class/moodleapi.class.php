@@ -135,6 +135,60 @@ class MoodleApi
     }
 
     /**
+     * Appelle local_dolibarrsync_get_company_info : recherche d'une
+     * Company IOMAD existante par ID ou shortname (lecture seule).
+     * @return array|false
+     */
+    public function getCompanyInfo(int $companyid = 0, string $shortname = '')
+    {
+        return $this->call('local_dolibarrsync_get_company_info', [
+            'companyid' => $companyid,
+            'shortname' => $shortname,
+        ]);
+    }
+
+    /**
+     * Appelle local_dolibarrsync_create_company : création d'une
+     * Company IOMAD minimale. Territoire jamais testé en conditions
+     * réelles à l'écriture de ce wrapper (25/08) — surveiller les
+     * premiers appels de près.
+     * @return array|false
+     */
+    public function createCompany(string $name, string $shortname, string $city = '', string $country = 'FR')
+    {
+        return $this->call('local_dolibarrsync_create_company', [
+            'name'      => $name,
+            'shortname' => $shortname,
+            'city'      => $city,
+            'country'   => $country,
+        ]);
+    }
+
+    /**
+     * Appelle local_dolibarrsync_get_iomad_companies : liste toutes les
+     * Companies IOMAD (vide si IOMAD non installé).
+     * @return array|false
+     */
+    public function getIomadCompanies()
+    {
+        return $this->call('local_dolibarrsync_get_iomad_companies', []);
+    }
+
+    /**
+     * Appelle local_dolibarrsync_get_company_completion_report :
+     * rapport de complétion consolidé pour tous les utilisateurs d'une
+     * Company IOMAD sur un cours donné.
+     * @return array|false
+     */
+    public function getCompanyCompletionReport(int $companyid, int $courseid)
+    {
+        return $this->call('local_dolibarrsync_get_company_completion_report', [
+            'companyid' => $companyid,
+            'courseid'  => $courseid,
+        ]);
+    }
+
+    /**
      * Effectue l'appel REST brut vers Moodle et décode la réponse JSON.
      *
      * @param string $function Nom de la fonction externe Moodle

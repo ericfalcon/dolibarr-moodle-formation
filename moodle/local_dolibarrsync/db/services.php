@@ -47,6 +47,34 @@ $functions = [
         'type'        => 'read',
         'ajax'        => false,
     ],
+    'local_dolibarrsync_get_iomad_companies' => [
+        'classname'   => 'local_dolibarrsync\external\get_iomad_companies',
+        'methodname'  => 'execute',
+        'description' => 'Liste les Companies IOMAD (vide si IOMAD non installé).',
+        'type'        => 'read',
+        'ajax'        => false,
+    ],
+    'local_dolibarrsync_get_company_completion_report' => [
+        'classname'   => 'local_dolibarrsync\external\get_company_completion_report',
+        'methodname'  => 'execute',
+        'description' => 'Rapport de complétion consolidé pour tous les utilisateurs d\'une Company IOMAD sur un cours donné.',
+        'type'        => 'read',
+        'ajax'        => false,
+    ],
+    'local_dolibarrsync_get_company_info' => [
+        'classname'   => 'local_dolibarrsync\external\get_company_info',
+        'methodname'  => 'execute',
+        'description' => 'Recherche une Company IOMAD existante par ID ou shortname (lecture seule).',
+        'type'        => 'read',
+        'ajax'        => false,
+    ],
+    'local_dolibarrsync_create_company' => [
+        'classname'   => 'local_dolibarrsync\external\create_company',
+        'methodname'  => 'execute',
+        'description' => 'Crée une Company IOMAD minimale (jamais testé en conditions réelles au 25/08, à valider).',
+        'type'        => 'write',
+        'ajax'        => false,
+    ],
 ];
 
 $services = [

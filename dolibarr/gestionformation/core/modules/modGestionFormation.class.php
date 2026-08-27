@@ -135,6 +135,37 @@ class modGestionFormation extends DolibarrModules
             'target'   => '',
             'user'     => 2,
         ];
+        $r++;
+
+        $this->menu[$r] = [
+            'fk_menu'  => 'fk_mainmenu=gestionformation',
+            'type'     => 'left',
+            'titre'    => 'CompanyLinks',
+            'mainmenu' => 'gestionformation',
+            'leftmenu' => 'gestionformation_iomad',
+            'url'      => '/gestionformation/company_link.php',
+            'langs'    => 'gestionformation@gestionformation',
+            'position' => 110,
+            'enabled'  => '$conf->gestionformation->enabled',
+            'perms'    => '$user->hasRight("gestionformation", "admin_sync")',
+            'target'   => '',
+            'user'     => 2,
+        ];
+        $r++;
+
+        $this->menu[$r] = [
+            'fk_menu'  => 'fk_mainmenu=gestionformation',
+            'type'     => 'left',
+            'titre'    => 'CompanyReport',
+            'mainmenu' => 'gestionformation',
+            'url'      => '/gestionformation/company_report.php',
+            'langs'    => 'gestionformation@gestionformation',
+            'position' => 111,
+            'enabled'  => '$conf->gestionformation->enabled',
+            'perms'    => '$user->hasRight("gestionformation", "lire")',
+            'target'   => '',
+            'user'     => 2,
+        ];
     }
 
     public function init($options = '')

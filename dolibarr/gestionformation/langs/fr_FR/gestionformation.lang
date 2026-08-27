@@ -170,3 +170,29 @@ Never=jamais
 DaysActive=jour(s) actif(s)
 ConnectionTimeDisclaimer=Le temps de connexion est calculé à partir de l'ensemble des actions enregistrées par Moodle (logs), regroupées en sessions d'activité (silences de plus de 20 minutes = coupure). C'est une estimation basée sur l'usage réel, pas une mesure de temps de travail effectif garantie au sens strict.
 SessionsDetected=session(s) détectée(s)
+
+CompanyLinks=Entreprises (IOMAD)
+CompanyLinksHelp=Rattache un tiers Dolibarr à une Company IOMAD existante (mapping strict : un tiers = une Company), ou en crée une nouvelle si nécessaire.
+StatutActif=Actif
+StatutASuspendre=À suspendre
+StatutSuspendu=Suspendu
+StatutASupprimer=À supprimer
+AlreadyLinked=Déjà rattaché
+NotLinked=Non rattaché
+SelectCompany=Sélectionner une company
+Link=Rattacher
+CreateNewCompany=Créer une nouvelle company
+CreateCompanyWarning=Fonctionnalité non testée en conditions réelles à ce stade — la company créée sera minimale (nom, shortname, ville) et pourra nécessiter un complément de configuration manuel côté admin IOMAD.
+CompanyName=Nom complet
+CompanyShortname=Nom court (shortname)
+City=Ville
+CompanyLinked=Tiers rattaché à la company
+
+CompanyReport=Reporting entreprise
+SelectThirdParty=Sélectionner un tiers
+SelectFormation=Sélectionner une formation
+ShowReport=Afficher le rapport
+ThirdPartyNotLinked=Ce tiers n'est rattaché à aucune Company IOMAD. Rattachez-le d'abord depuis l'écran Entreprises (IOMAD).
+NoUsersInCompany=Aucun utilisateur trouvé pour cette Company IOMAD.
+CompletedOutOf=participant(s) ont terminé la formation
+Enrolled=Inscrit
