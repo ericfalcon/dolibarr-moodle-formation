@@ -33,7 +33,7 @@ $offset = $page * $limit;
 
 llxHeader('', $langs->trans('Formations'));
 
-print load_fiche_titre($langs->trans('Formations'), '<a class="button" href="card.php?action=create">' . $langs->trans('NewFormation') . '</a>', 'generic');
+print load_fiche_titre($langs->trans('Formations'), '<a class="button" href="card.php?action=create">' . $langs->trans('NewFormation') . '</a> <a class="button" href="moodle_import.php">' . $langs->trans('ImportMoodleCatalog') . '</a>', 'generic');
 
 // Filtres
 print '<form method="GET" action="' . $_SERVER['PHP_SELF'] . '">';

@@ -110,7 +110,16 @@ if ($action == 'testconnection') {
     }
 }
 
-print '<p style="margin-top: 15px;">' . $langs->trans('DownloadMoodlePlugin') . ' — <em>(zip embarqué, bouton à activer dans une itération suivante — en attendant, récupérer le zip depuis le dépôt : dolibarr/gestionformation/moodle_plugin/current/)</em></p>';
+$manifestpath = __DIR__ . '/../moodle_plugin/version.json';
+$manifest = file_exists($manifestpath) ? json_decode(file_get_contents($manifestpath), true) : null;
+
+print '<p style="margin-top: 15px;">';
+if ($manifest) {
+    print '<a class="button" href="' . gestionformation_url('../moodle_plugin_download.php') . '">' . $langs->trans('DownloadMoodlePlugin') . ' (v' . dol_escape_htmltag($manifest['version']) . ')</a>';
+} else {
+    print $langs->trans('DownloadMoodlePlugin') . ' — <em>(manifest introuvable)</em>';
+}
+print '</p>';
 print '</div>';
 
 // Notice pas-à-pas de création du token Moodle, pour ne pas dépendre
