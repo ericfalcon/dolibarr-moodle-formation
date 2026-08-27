@@ -113,12 +113,15 @@ if ($action != 'create' && $action != 'edit') {
 
     foreach ($sessions as $s) {
         print '<tr class="oddeven">';
-        print '<td><a href="session_card.php?id=' . $s->id . '">' . dol_escape_htmltag($s->ref) . '</a></td>';
+        print '<td>' . dol_escape_htmltag($s->ref) . '</td>';
         print '<td>' . ($s->date_debut_globale ? dol_print_date($s->date_debut_globale, 'day') : '') . '</td>';
         print '<td>' . ($s->date_fin_globale ? dol_print_date($s->date_fin_globale, 'day') : '') . '</td>';
         print '<td>' . dol_escape_htmltag($s->moodle_group_name) . '</td>';
         print '<td class="right">' . ($s->effectif_max ?: '') . '</td>';
-        print '<td class="right"><a class="button smallpaddingimp" href="' . $_SERVER['PHP_SELF'] . '?id=' . $fk_formation . '&action=edit&sid=' . $s->id . '">' . $langs->trans('Modify') . '</a></td>';
+        print '<td class="right">';
+        print '<a class="button smallpaddingimp" href="session_card.php?id=' . $s->id . '">' . $langs->trans('View') . '</a> ';
+        print '<a class="button smallpaddingimp" href="' . $_SERVER['PHP_SELF'] . '?id=' . $fk_formation . '&action=edit&sid=' . $s->id . '">' . $langs->trans('Modify') . '</a>';
+        print '</td>';
         print '</tr>';
     }
 

@@ -39,31 +39,6 @@ $formation = new Formation($db);
 $formation->fetch($session->fk_formation);
 
 $enrolresult = null;
-$connectiontimes = []; // [inscription_id => résultat get_daily_connection_time]
-
-// Rafraîchissement des temps de connexion du jour (composante e-learning
-// uniquement). Résultat ÉPHÉMÈRE : recalculé à chaque clic, jamais
-// persisté en base — c'est une photo du jour, pas un historique à
-// conserver (contrairement à l'émargement, qui lui est une preuve
-// durable). Diagnostic explicite par participant, jamais un silence.
-if ($action == 'refreshconnectiontime' && $user->hasRight('gestionformation', 'lire')) {
-    if (empty($formation->fk_moodle_course)) {
-        setEventMessages($langs->trans('NoMoodleCourseLinked'), null, 'errors');
-    } else {
-        $moodleapi = new MoodleApi($db);
-        $inscriptionobjtmp = new FormationInscription($db);
-        $inscriptionstmp = $inscriptionobjtmp->fetchAllForSession($session->id);
-
-        foreach ($inscriptionstmp as $insctmp) {
-            $result = $moodleapi->getDailyConnectionTime($formation->fk_moodle_course, $insctmp->email);
-            if ($result === false) {
-                $connectiontimes[$insctmp->id] = ['error' => $moodleapi->error];
-            } else {
-                $connectiontimes[$insctmp->id] = $result;
-            }
-        }
-    }
-}
 
 // Ajout d'une inscription.
 if ($action == 'addinscription' && $user->hasRight('gestionformation', 'creer')) {
@@ -230,10 +205,6 @@ print '<br><h3>' . $langs->trans('Inscriptions') . '</h3>';
 $inscriptionobj = new FormationInscription($db);
 $inscriptions = $inscriptionobj->fetchAllForSession($session->id);
 
-if ($formation->hasElearningComponent() && !empty($formation->fk_moodle_course)) {
-    print '<div class="right"><a class="button" href="' . $_SERVER['PHP_SELF'] . '?id=' . $session->id . '&action=refreshconnectiontime&token=' . newToken() . '">' . $langs->trans('RefreshConnectionTime') . '</a></div>';
-}
-
 print '<div class="div-table-responsive">';
 print '<table class="liste centpercent">';
 print '<tr class="liste_titre">';
@@ -242,13 +213,10 @@ print '<td>' . $langs->trans('Firstname') . '</td>';
 print '<td>Email</td>';
 print '<td>' . $langs->trans('Status') . '</td>';
 print '<td class="right">Moodle</td>';
-if ($formation->hasElearningComponent()) {
-    print '<td class="right">' . $langs->trans('ConnectionTimeToday') . '</td>';
-}
 print '</tr>';
 
 if (empty($inscriptions)) {
-    print '<tr><td colspan="6" class="opacitymedium">' . $langs->trans('NoRecordFound') . '</td></tr>';
+    print '<tr><td colspan="5" class="opacitymedium">' . $langs->trans('NoRecordFound') . '</td></tr>';
 }
 
 foreach ($inscriptions as $insc) {
@@ -258,27 +226,6 @@ foreach ($inscriptions as $insc) {
     print '<td>' . dol_escape_htmltag($insc->email) . '</td>';
     print '<td>' . $langs->trans('Statut' . ucfirst($insc->statut)) . '</td>';
     print '<td class="right">' . ($insc->fk_moodle_userid ? 'userid=' . (int) $insc->fk_moodle_userid : '<span class="opacitymedium">—</span>') . '</td>';
-
-    if ($formation->hasElearningComponent()) {
-        print '<td class="right">';
-        if (isset($connectiontimes[$insc->id])) {
-            $ct = $connectiontimes[$insc->id];
-            if (!empty($ct['error'])) {
-                print '<span class="error">' . dol_escape_htmltag($ct['error']) . '</span>';
-            } elseif (empty($ct['found']) || empty($ct['eventcount'])) {
-                print '<span class="opacitymedium">' . $langs->trans('NoActivityToday') . '</span>';
-            } else {
-                $h = floor($ct['totalseconds'] / 3600);
-                $m = floor(($ct['totalseconds'] % 3600) / 60);
-                print ($h > 0 ? $h . 'h' : '') . sprintf('%02d', $m) . 'min';
-                print ' <span class="opacitymedium">(' . $ct['eventcount'] . ' ' . $langs->trans('Events') . ')</span>';
-            }
-        } else {
-            print '<span class="opacitymedium">—</span>';
-        }
-        print '</td>';
-    }
-
     print '</tr>';
 }
 
