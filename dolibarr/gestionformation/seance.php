@@ -143,6 +143,20 @@ if ($action != 'create' && $action != 'edit') {
         }
     }
 
+    // Numéro de séance suivant proposé par défaut à la création, calculé
+    // à partir des séances existantes (évite les doublons de numérotation
+    // constatés le 26/08 : le champ restait figé à "1" quoi qu'il arrive).
+    $nextnumero = 1;
+    if (!$isedit) {
+        $seanceobjtmp = new FormationSeance($db);
+        $existingseances = $seanceobjtmp->fetchAllForSession($fk_session);
+        foreach ($existingseances as $es) {
+            if ($es->numero_seance >= $nextnumero) {
+                $nextnumero = $es->numero_seance + 1;
+            }
+        }
+    }
+
     print '<form method="POST" action="' . $_SERVER['PHP_SELF'] . '?id=' . $fk_session . '">';
     print '<input type="hidden" name="token" value="' . newToken() . '">';
     print '<input type="hidden" name="action" value="' . ($isedit ? 'update' : 'add') . '">';
@@ -151,7 +165,7 @@ if ($action != 'create' && $action != 'edit') {
     }
 
     print '<table class="border centpercent">';
-    print '<tr><td class="titlefield">#</td><td><input type="number" name="numero_seance" value="' . ($isedit ? (int) $editobj->numero_seance : 1) . '" min="1"></td></tr>';
+    print '<tr><td class="titlefield">#</td><td><input type="number" name="numero_seance" value="' . ($isedit ? (int) $editobj->numero_seance : $nextnumero) . '" min="1"></td></tr>';
     print '<tr><td class="fieldrequired">' . $langs->trans('DateSeance') . '</td><td><input type="date" name="date_seance" value="' . ($isedit && $editobj->date_seance ? date('Y-m-d', $editobj->date_seance) : '') . '" required></td></tr>';
     print '<tr><td>' . $langs->trans('HeureDebut') . '</td><td><input type="time" name="heure_debut" value="' . ($isedit ? dol_escape_htmltag($editobj->heure_debut) : '') . '"></td></tr>';
     print '<tr><td>' . $langs->trans('HeureFin') . '</td><td><input type="time" name="heure_fin" value="' . ($isedit ? dol_escape_htmltag($editobj->heure_fin) : '') . '"></td></tr>';
