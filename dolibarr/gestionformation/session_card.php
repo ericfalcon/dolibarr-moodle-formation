@@ -202,6 +202,13 @@ if ($action == 'addinscription' && $user->hasRight('gestionformation', 'creer'))
 
 llxHeader('', $langs->trans('Session'));
 
+gestionformation_breadcrumb([
+    ['label' => $langs->trans('Formations'), 'url' => gestionformation_url('list.php')],
+    ['label' => $formation->ref, 'url' => gestionformation_url('card.php') . '?id=' . $formation->id],
+    ['label' => $langs->trans('Sessions'), 'url' => gestionformation_url('session.php') . '?id=' . $formation->id],
+    ['label' => $session->ref, 'url' => null],
+]);
+
 $titleactions = '<a class="butAction" href="seance.php?id=' . $session->id . '">' . $langs->trans('Seances') . '</a>';
 if ($formation->hasElearningComponent() && !empty($formation->fk_moodle_course)) {
     $titleactions .= ' <a class="butAction" href="progression.php?id=' . $session->id . '">' . $langs->trans('ProgressTracking') . '</a>';

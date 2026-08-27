@@ -49,6 +49,14 @@ if ($action == 'testconnection') {
 $page_name = $langs->trans('GestionFormationSetup');
 llxHeader('', $page_name);
 
+// gestionformation_url() résout par défaut relativement au dossier de
+// CE fichier (admin/) : on ajuste avec '../' puisque list.php est un
+// niveau au-dessus.
+gestionformation_breadcrumb([
+    ['label' => $langs->trans('Formations'), 'url' => gestionformation_url('../list.php')],
+    ['label' => $langs->trans('Setup'), 'url' => null],
+]);
+
 print load_fiche_titre($page_name, '', 'title_setup');
 
 print '<form method="POST" action="' . $_SERVER['PHP_SELF'] . '">';

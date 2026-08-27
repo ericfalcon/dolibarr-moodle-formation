@@ -105,6 +105,11 @@ if ($action == 'createproduct' && $user->hasRight('gestionformation', 'creer') &
 
 llxHeader('', $langs->trans('Formation'));
 
+gestionformation_breadcrumb([
+    ['label' => $langs->trans('Formations'), 'url' => gestionformation_url('list.php')],
+    ['label' => ($action == 'create') ? $langs->trans('NewFormation') : ($object->ref ?? ''), 'url' => null],
+]);
+
 if ($action == 'create') {
     print load_fiche_titre($langs->trans('NewFormation'), '', 'generic');
 

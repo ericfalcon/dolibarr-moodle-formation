@@ -159,6 +159,14 @@ if ($action == 'refreshmoodle' && $user->hasRight('gestionformation', 'creer')) 
 
 llxHeader('', $langs->trans('Emargement'));
 
+gestionformation_breadcrumb([
+    ['label' => $langs->trans('Formations'), 'url' => gestionformation_url('list.php')],
+    ['label' => $formation->ref, 'url' => gestionformation_url('card.php') . '?id=' . $formation->id],
+    ['label' => $session->ref, 'url' => gestionformation_url('session_card.php') . '?id=' . $session->id],
+    ['label' => $langs->trans('Seances'), 'url' => gestionformation_url('seance.php') . '?id=' . $session->id],
+    ['label' => dol_print_date($seance->date_seance, 'day'), 'url' => null],
+]);
+
 print load_fiche_titre($langs->trans('EmargementFor') . ' ' . $formation->label . ' — ' . dol_print_date($seance->date_seance, 'day'), '', 'generic');
 
 print '<table class="border centpercent">';

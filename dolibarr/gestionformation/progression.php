@@ -69,6 +69,13 @@ if ($action == 'refreshprogress' && !empty($formation->fk_moodle_course)) {
 
 llxHeader('', $langs->trans('ProgressTracking'));
 
+gestionformation_breadcrumb([
+    ['label' => $langs->trans('Formations'), 'url' => gestionformation_url('list.php')],
+    ['label' => $formation->ref, 'url' => gestionformation_url('card.php') . '?id=' . $formation->id],
+    ['label' => $session->ref, 'url' => gestionformation_url('session_card.php') . '?id=' . $session->id],
+    ['label' => $langs->trans('ProgressTracking'), 'url' => null],
+]);
+
 print load_fiche_titre($langs->trans('ProgressTrackingFor') . ' ' . $session->ref . ' — ' . $formation->label, '', 'generic');
 
 if (empty($formation->fk_moodle_course)) {

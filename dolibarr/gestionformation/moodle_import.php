@@ -49,6 +49,11 @@ if ($action == 'associate' && GETPOST('fk_formation', 'int') && GETPOST('moodle_
 
 llxHeader('', $langs->trans('ImportMoodleCatalog'));
 
+gestionformation_breadcrumb([
+    ['label' => $langs->trans('Formations'), 'url' => gestionformation_url('list.php')],
+    ['label' => $langs->trans('ImportMoodleCatalog'), 'url' => null],
+]);
+
 print load_fiche_titre($langs->trans('ImportMoodleCatalog'), '', 'generic');
 
 $moodleapi = new MoodleApi($db);

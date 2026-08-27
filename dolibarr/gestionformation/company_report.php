@@ -26,6 +26,11 @@ $fk_formation = GETPOST('fk_formation', 'int');
 
 llxHeader('', $langs->trans('CompanyReport'));
 
+gestionformation_breadcrumb([
+    ['label' => $langs->trans('Formations'), 'url' => gestionformation_url('list.php')],
+    ['label' => $langs->trans('CompanyReport'), 'url' => null],
+]);
+
 print load_fiche_titre($langs->trans('CompanyReport'), '', 'generic');
 
 // Sélection du tiers (parmi ceux liés à une Company) et de la formation.

@@ -81,6 +81,12 @@ if ($action == 'update' && $user->hasRight('gestionformation', 'creer')) {
 
 llxHeader('', $langs->trans('Sessions'));
 
+gestionformation_breadcrumb([
+    ['label' => $langs->trans('Formations'), 'url' => gestionformation_url('list.php')],
+    ['label' => $formation->ref, 'url' => gestionformation_url('card.php') . '?id=' . $formation->id],
+    ['label' => $langs->trans('Sessions'), 'url' => null],
+]);
+
 print load_fiche_titre($langs->trans('SessionsFor') . ' ' . $formation->ref . ' — ' . $formation->label, '', 'generic');
 
 if ($action != 'create' && $action != 'edit') {

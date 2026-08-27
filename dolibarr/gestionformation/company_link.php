@@ -94,6 +94,11 @@ if ($action == 'createcompany' && $fk_soc) {
 
 llxHeader('', $langs->trans('CompanyLinks'));
 
+gestionformation_breadcrumb([
+    ['label' => $langs->trans('Formations'), 'url' => gestionformation_url('list.php')],
+    ['label' => $langs->trans('CompanyLinks'), 'url' => null],
+]);
+
 print load_fiche_titre($langs->trans('CompanyLinks'), '', 'generic');
 print '<p class="opacitymedium">' . $langs->trans('CompanyLinksHelp') . '</p>';
 

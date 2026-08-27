@@ -33,6 +33,31 @@ if (!$res) {
     die('Impossible de charger main.inc.php');
 }
 
+if (!function_exists('gestionformation_breadcrumb')) {
+    /**
+     * Affiche un fil d'Ariane cliquable en haut de page. Chaque module
+     * ayant une hiérarchie profonde (Formation > Session > Séance >
+     * Émargement), naviguer sans repère clair oblige à dépendre du
+     * bouton "précédent" du navigateur — signalé comme peu pratique
+     * par l'utilisateur le 26/08.
+     *
+     * @param array $items Liste ordonnée d'éléments ['label' => string, 'url' => string|null].
+     *                      url=null pour l'élément courant (non cliquable).
+     */
+    function gestionformation_breadcrumb(array $items): void
+    {
+        $parts = [];
+        foreach ($items as $item) {
+            if (!empty($item['url'])) {
+                $parts[] = '<a href="' . $item['url'] . '">' . dol_escape_htmltag($item['label']) . '</a>';
+            } else {
+                $parts[] = '<strong>' . dol_escape_htmltag($item['label']) . '</strong>';
+            }
+        }
+        print '<div class="opacitymedium" style="margin-bottom: 12px;">' . implode(' &raquo; ', $parts) . '</div>';
+    }
+}
+
 if (!function_exists('gestionformation_url')) {
     /**
      * Construit une URL relative au dossier du fichier appelant courant,
