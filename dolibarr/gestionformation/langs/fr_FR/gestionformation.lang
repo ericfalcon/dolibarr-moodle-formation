@@ -187,6 +187,12 @@ CompanyName=Nom complet
 CompanyShortname=Nom court (shortname)
 City=Ville
 CompanyLinked=Tiers rattaché à la company
+SearchThirdParty=Rechercher un tiers par nom
+Search=Rechercher
+Reset=Réinitialiser
+Unlink=Délier
+ConfirmUnlink=Confirmer la déliaison ? Le rattachement Dolibarr sera retiré, la Company IOMAD elle-même ne sera pas modifiée.
+CompanyUnlinked=Rattachement retiré
 
 CompanyReport=Reporting entreprise
 SelectThirdParty=Sélectionner un tiers
