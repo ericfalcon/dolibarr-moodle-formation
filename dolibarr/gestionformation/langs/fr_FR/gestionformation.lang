@@ -203,3 +203,5 @@ NoUsersInCompany=Aucun utilisateur trouvé pour cette Company IOMAD.
 CompletedOutOf=participant(s) ont terminé la formation
 Enrolled=Inscrit
 ViewButton=Voir
+SharedWithCompanies=Partagé avec
+CourseNotFoundOnMoodle=cours introuvable sur Moodle

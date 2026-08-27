@@ -56,6 +56,7 @@ if ($action == 'add' && $user->hasRight('gestionformation', 'creer')) {
 
 // Mise à jour
 if ($action == 'update' && $user->hasRight('gestionformation', 'creer')) {
+    $object->ref = GETPOST('ref', 'alpha');
     $object->label = GETPOST('label', 'alpha');
     $object->modalite = GETPOST('modalite', 'alpha');
     $object->fk_product = GETPOST('fk_product', 'int') ?: null;
@@ -110,49 +111,51 @@ gestionformation_breadcrumb([
     ['label' => ($action == 'create') ? $langs->trans('NewFormation') : ($object->ref ?? ''), 'url' => null],
 ]);
 
-if ($action == 'create') {
-    print load_fiche_titre($langs->trans('NewFormation'), '', 'generic');
+if ($action == 'create' || $action == 'edit') {
+    $isedit = ($action == 'edit');
+    print load_fiche_titre($isedit ? ($object->ref . ' — ' . $langs->trans('Modify')) : $langs->trans('NewFormation'), '', 'generic');
 
     // Pré-remplissage si on arrive depuis l'écran d'import du catalogue Moodle
     // (moodle_import.php) : évite toute saisie manuelle d'ID de cours.
-    $prefill_label = GETPOST('moodle_label', 'alpha');
-    $prefill_moodle_courseid = GETPOST('moodle_courseid', 'int');
+    // Ignoré en édition, où les valeurs existantes de l'objet font foi.
+    $prefill_label = $isedit ? $object->label : GETPOST('moodle_label', 'alpha');
+    $prefill_moodle_courseid = $isedit ? $object->fk_moodle_course : GETPOST('moodle_courseid', 'int');
 
-    print '<form method="POST" action="' . $_SERVER['PHP_SELF'] . '">';
+    print '<form method="POST" action="' . $_SERVER['PHP_SELF'] . ($isedit ? '?id=' . $object->id : '') . '">';
     print '<input type="hidden" name="token" value="' . newToken() . '">';
-    print '<input type="hidden" name="action" value="add">';
+    print '<input type="hidden" name="action" value="' . ($isedit ? 'update' : 'add') . '">';
 
     print '<table class="border centpercent">';
 
-    print '<tr><td class="fieldrequired">' . $langs->trans('Ref') . '</td><td><input type="text" name="ref" required></td></tr>';
+    print '<tr><td class="fieldrequired">' . $langs->trans('Ref') . '</td><td><input type="text" name="ref" value="' . ($isedit ? dol_escape_htmltag($object->ref) : '') . '" required></td></tr>';
     print '<tr><td class="fieldrequired">' . $langs->trans('Label') . '</td><td><input type="text" name="label" class="minwidth300" value="' . dol_escape_htmltag($prefill_label) . '" required></td></tr>';
 
     print '<tr><td class="fieldrequired">' . $langs->trans('Modalite') . '</td><td>';
     print '<select name="modalite" id="modalite">';
-    print '<option value="presentiel">' . $langs->trans('ModalitePresentiel') . '</option>';
-    print '<option value="distanciel"' . (!empty($prefill_moodle_courseid) ? ' selected' : '') . '>' . $langs->trans('ModaliteDistanciel') . '</option>';
-    print '<option value="mixte">' . $langs->trans('ModaliteMixte') . '</option>';
+    print '<option value="presentiel"' . ($isedit && $object->modalite == 'presentiel' ? ' selected' : '') . '>' . $langs->trans('ModalitePresentiel') . '</option>';
+    print '<option value="distanciel"' . (($isedit && $object->modalite == 'distanciel') || (!$isedit && !empty($prefill_moodle_courseid)) ? ' selected' : '') . '>' . $langs->trans('ModaliteDistanciel') . '</option>';
+    print '<option value="mixte"' . ($isedit && $object->modalite == 'mixte' ? ' selected' : '') . '>' . $langs->trans('ModaliteMixte') . '</option>';
     print '</select></td></tr>';
 
     // Champ Moodle : si on vient de l'import, la valeur est pré-remplie et
     // en lecture seule (le cours a été choisi par nom sur l'écran précédent,
-    // pas de ressaisie d'ID à la main). Sinon, champ libre classique.
+    // pas de ressaisie d'ID à la main). En édition, champ libre modifiable.
     print '<tr id="row_moodle_course"><td>' . $langs->trans('MoodleCourseId') . ' <span class="opacitymedium">(optionnel)</span></td>';
-    if (!empty($prefill_moodle_courseid)) {
+    if (!$isedit && !empty($prefill_moodle_courseid)) {
         print '<td><input type="number" name="fk_moodle_course" value="' . (int) $prefill_moodle_courseid . '" readonly class="minwidth100">';
         print ' <span class="opacitymedium">(' . $langs->trans('SelectedFromMoodleCatalog') . ')</span></td>';
     } else {
-        print '<td><input type="number" name="fk_moodle_course" placeholder="' . $langs->trans('LeaveEmptyIfNotApplicable') . '">';
+        print '<td><input type="number" name="fk_moodle_course" value="' . ($isedit && $object->fk_moodle_course ? (int) $object->fk_moodle_course : '') . '" placeholder="' . $langs->trans('LeaveEmptyIfNotApplicable') . '">';
         print ' <span class="opacitymedium"><a href="' . gestionformation_url('moodle_import.php') . '">' . $langs->trans('BrowseMoodleCatalogInstead') . '</a></span></td>';
     }
     print '</tr>';
 
-    print '<tr><td>' . $langs->trans('Duree') . '</td><td><input type="text" name="duree"></td></tr>';
-    print '<tr><td>' . $langs->trans('Description') . '</td><td><textarea name="description" class="centpercent" rows="4"></textarea></td></tr>';
+    print '<tr><td>' . $langs->trans('Duree') . '</td><td><input type="text" name="duree" value="' . ($isedit ? dol_escape_htmltag($object->duree) : '') . '"></td></tr>';
+    print '<tr><td>' . $langs->trans('Description') . '</td><td><textarea name="description" class="centpercent" rows="4">' . ($isedit ? dol_escape_htmltag($object->description) : '') . '</textarea></td></tr>';
 
     print '</table>';
 
-    print '<div class="center"><br><input type="submit" class="button button-save" value="' . $langs->trans('Create') . '"></div>';
+    print '<div class="center"><br><input type="submit" class="button button-save" value="' . $langs->trans($isedit ? 'Save' : 'Create') . '"></div>';
     print '</form>';
 
     // Petite aide visuelle : masque le champ Moodle si modalité = présentiel.
@@ -169,7 +172,34 @@ if ($action == 'create') {
     print '<tr><td class="titlefield">' . $langs->trans('Ref') . '</td><td>' . dol_escape_htmltag($object->ref) . '</td></tr>';
     print '<tr><td>' . $langs->trans('Label') . '</td><td>' . dol_escape_htmltag($object->label) . '</td></tr>';
     print '<tr><td>' . $langs->trans('Modalite') . '</td><td>' . $langs->trans('Modalite' . ucfirst($object->modalite)) . '</td></tr>';
-    print '<tr><td>' . $langs->trans('MoodleCourseId') . '</td><td>' . ($object->fk_moodle_course ?: '<span class="opacitymedium">' . $langs->trans('None') . '</span>') . '</td></tr>';
+
+    print '<tr><td>' . $langs->trans('MoodleCourseId') . '</td><td>';
+    if (empty($object->fk_moodle_course)) {
+        print '<span class="opacitymedium">' . $langs->trans('None') . '</span>';
+    } else {
+        // Nom court + companies IOMAD, plutôt qu'un simple ID brut.
+        dol_include_once('/gestionformation/class/moodleapi.class.php');
+        $moodleapi = new MoodleApi($db);
+        $courseinfo = $moodleapi->getCourseInfo($object->fk_moodle_course);
+
+        print 'id ' . (int) $object->fk_moodle_course;
+        if ($courseinfo !== false && !empty($courseinfo['found'])) {
+            print ' — <strong>' . dol_escape_htmltag($courseinfo['shortname']) . '</strong>';
+            print ' <span class="opacitymedium">(' . dol_escape_htmltag($courseinfo['fullname']) . ')</span>';
+            if (!empty($courseinfo['companies'])) {
+                $companynames = array_map(function ($c) {
+                    return $c['name'];
+                }, $courseinfo['companies']);
+                print '<br><span class="opacitymedium">' . $langs->trans('SharedWithCompanies') . ' : ' . dol_escape_htmltag(implode(', ', $companynames)) . '</span>';
+            }
+        } elseif ($courseinfo === false) {
+            print ' — <span class="error">' . dol_escape_htmltag($moodleapi->error) . '</span>';
+        } else {
+            print ' — <span class="opacitymedium">' . $langs->trans('CourseNotFoundOnMoodle') . '</span>';
+        }
+    }
+    print '</td></tr>';
+
     print '<tr><td>' . $langs->trans('Duree') . '</td><td>' . dol_escape_htmltag($object->duree) . '</td></tr>';
     print '<tr><td>' . $langs->trans('Description') . '</td><td>' . dol_htmlentitiesbr($object->description) . '</td></tr>';
 
@@ -192,6 +222,9 @@ if ($action == 'create') {
 
     print '<div class="tabsAction">';
     print '<a class="butAction" href="session.php?id=' . $object->id . '">' . $langs->trans('Sessions') . '</a>';
+    if ($user->hasRight('gestionformation', 'creer')) {
+        print '<a class="butAction" href="' . $_SERVER['PHP_SELF'] . '?id=' . $object->id . '&action=edit">' . $langs->trans('Modify') . '</a>';
+    }
     if (empty($object->fk_product) && $user->hasRight('gestionformation', 'creer')) {
         print '<a class="butAction" href="' . $_SERVER['PHP_SELF'] . '?id=' . $object->id . '&action=createproduct&token=' . newToken() . '">' . $langs->trans('CreateLinkedProduct') . '</a>';
     }

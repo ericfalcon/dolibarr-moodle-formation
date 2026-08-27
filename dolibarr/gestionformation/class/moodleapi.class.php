@@ -189,6 +189,18 @@ class MoodleApi
     }
 
     /**
+     * Appelle local_dolibarrsync_get_course_info : nom court du cours
+     * et Companies IOMAD propriétaires/partagées (vide si pas IOMAD).
+     * @return array|false
+     */
+    public function getCourseInfo(int $courseid)
+    {
+        return $this->call('local_dolibarrsync_get_course_info', [
+            'courseid' => $courseid,
+        ]);
+    }
+
+    /**
      * Effectue l'appel REST brut vers Moodle et décode la réponse JSON.
      *
      * @param string $function Nom de la fonction externe Moodle

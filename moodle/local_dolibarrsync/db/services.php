@@ -61,6 +61,13 @@ $functions = [
         'type'        => 'read',
         'ajax'        => false,
     ],
+    'local_dolibarrsync_get_course_info' => [
+        'classname'   => 'local_dolibarrsync\external\get_course_info',
+        'methodname'  => 'execute',
+        'description' => 'Retourne le nom court et les Companies IOMAD propriétaires/partagées d\'un cours donné.',
+        'type'        => 'read',
+        'ajax'        => false,
+    ],
     'local_dolibarrsync_get_company_info' => [
         'classname'   => 'local_dolibarrsync\external\get_company_info',
         'methodname'  => 'execute',
