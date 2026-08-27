@@ -111,7 +111,7 @@ HeureFin=Heure fin
 Lieu=Lieu
 TypeSeance=Type de séance
 TypeSeancePresentiel=Présentiel
-TypeSeanceDistancielSynchrone=Distanciel synchrone
+TypeSeanceDistancielSynchrone=Séance en synchrone
 
 Emargement=Émargement
 EmargementFor=Émargement —
@@ -202,3 +202,4 @@ ThirdPartyNotLinked=Ce tiers n'est rattaché à aucune Company IOMAD. Rattachez-
 NoUsersInCompany=Aucun utilisateur trouvé pour cette Company IOMAD.
 CompletedOutOf=participant(s) ont terminé la formation
 Enrolled=Inscrit
+ViewButton=Voir

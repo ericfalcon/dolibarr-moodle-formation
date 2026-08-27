@@ -43,6 +43,11 @@ if ($action == 'testconnection') {
     $capabilities = $moodleapi->getPlatformCapabilities();
     if ($capabilities === false) {
         $capabilitiesError = $moodleapi->error;
+    } else {
+        // Persisté pour conditionner l'affichage des menus IOMAD (les
+        // écrans Entreprises/Reporting ne doivent apparaître que si
+        // IOMAD est réellement détecté sur l'instance connectée).
+        dolibarr_set_const($db, 'MOODLESYNC_HAS_IOMAD', !empty($capabilities['has_iomad']) ? 1 : 0, 'chaine', 0, '', $conf->entity);
     }
 }
 

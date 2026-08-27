@@ -119,7 +119,7 @@ if ($action != 'create' && $action != 'edit') {
         print '<td>' . dol_escape_htmltag($s->moodle_group_name) . '</td>';
         print '<td class="right">' . ($s->effectif_max ?: '') . '</td>';
         print '<td class="right">';
-        print '<a class="button smallpaddingimp" href="session_card.php?id=' . $s->id . '">' . $langs->trans('View') . '</a> ';
+        print '<a class="button smallpaddingimp" href="session_card.php?id=' . $s->id . '">' . $langs->trans('ViewButton') . '</a> ';
         print '<a class="button smallpaddingimp" href="' . $_SERVER['PHP_SELF'] . '?id=' . $fk_formation . '&action=edit&sid=' . $s->id . '">' . $langs->trans('Modify') . '</a>';
         print '</td>';
         print '</tr>';

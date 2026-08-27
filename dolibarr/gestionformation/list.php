@@ -70,8 +70,8 @@ if ($resql) {
         print '<td>' . dol_escape_htmltag($obj->label) . '</td>';
         print '<td>' . dol_escape_htmltag($langs->trans('Modalite' . ucfirst($obj->modalite))) . '</td>';
         print '<td>' . ($obj->fk_moodle_course ? '<span class="badge badge-status4">e-learning</span>' : '') . '</td>';
-        print '<td class="right">' . ($obj->statut == 1 ? img_picto($langs->trans('Active'), 'statut4') : img_picto($langs->trans('Draft'), 'statut0')) . '</td>';
-        print '<td class="right"><a class="button smallpaddingimp" href="card.php?id=' . $obj->rowid . '">' . $langs->trans('View') . '</a></td>';
+        print '<td class="right">' . ($obj->statut == 1 ? '<span class="badge badge-status4">' . $langs->trans('Active') . '</span>' : '<span class="badge badge-status0">' . $langs->trans('Draft') . '</span>') . '</td>';
+        print '<td class="right"><a class="button smallpaddingimp" href="card.php?id=' . $obj->rowid . '">' . $langs->trans('ViewButton') . '</a></td>';
         print '</tr>';
         $i++;
     }
