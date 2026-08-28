@@ -213,3 +213,11 @@ RolloverKeepWho=Inscriptions à reporter :
 All=Tous
 RolloverConfirm=Créer la session suivante
 RolloverDone=Session suivante créée avec %s inscription(s) reportée(s)
+
+PredeclaredStagiaires=Stagiaires prédéclarés (facturation entreprise)
+PredeclaredStagiairesHelp=Pour un client entreprise, déclarez ici à l'avance qui suivra cette session : le paiement de la facture liée déclenchera automatiquement son inscription réelle. Pour un client particulier, ce n'est pas nécessaire — le tiers facturé fait foi.
+NoStagiairePredeclared=Aucun stagiaire prédéclaré pour l'instant.
+PredeclareStagiaire=Prédéclarer
+StagiairePredeclared=Stagiaire prédéclaré
+StagiaireRemoved=Stagiaire retiré
+Remove=Retirer

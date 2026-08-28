@@ -39,6 +39,57 @@ if ($session->fetch($id) <= 0) {
 $formation = new Formation($db);
 $formation->fetch($session->fk_formation);
 
+// Pré-déclaration d'un stagiaire (contact natif Dolibarr, type
+// "Stagiaire" sur l'élément formation_session) — utile pour un client
+// entreprise, avant même que la facture ne soit payée. Le trigger de
+// paiement ira chercher cette pré-déclaration plutôt que de deviner
+// une identité.
+if ($action == 'addstagiaire' && $user->hasRight('gestionformation', 'creer')) {
+    require_once DOL_DOCUMENT_ROOT . '/contact/class/contact.class.php';
+
+    $stagselectedcontactid = GETPOST('stag_fk_contact', 'int');
+    $stagcontactid = null;
+
+    if (!empty($stagselectedcontactid)) {
+        $stagcontactid = $stagselectedcontactid;
+    } else {
+        $stagemail = GETPOST('stag_email', 'alpha');
+        $stagfirstname = GETPOST('stag_firstname', 'alpha');
+        $staglastname = GETPOST('stag_lastname', 'alpha');
+
+        if (!empty($stagemail)) {
+            $newstagcontact = new Contact($db);
+            $newstagcontact->lastname = $staglastname;
+            $newstagcontact->firstname = $stagfirstname;
+            $newstagcontact->email = $stagemail;
+            $newstagcontact->socid = 0;
+            if ($newstagcontact->create($user) > 0) {
+                $stagcontactid = $newstagcontact->id;
+            } else {
+                setEventMessages($newstagcontact->error, $newstagcontact->errors, 'errors');
+            }
+        }
+    }
+
+    if (!empty($stagcontactid)) {
+        $resultstag = $session->add_contact($stagcontactid, 'STAGIAIRE', 'external');
+        if ($resultstag > 0) {
+            setEventMessages($langs->trans('StagiairePredeclared'), null);
+        } else {
+            setEventMessages($session->error, $session->errors, 'errors');
+        }
+    }
+    header('Location: session_card.php?id=' . $session->id);
+    exit;
+}
+
+if ($action == 'removestagiaire' && $user->hasRight('gestionformation', 'creer') && GETPOST('linkid', 'int')) {
+    $session->delete_contact(GETPOST('linkid', 'int'));
+    setEventMessages($langs->trans('StagiaireRemoved'), null);
+    header('Location: session_card.php?id=' . $session->id);
+    exit;
+}
+
 $enrolresult = null;
 
 // Rollover : crée une nouvelle session à partir de celle-ci, reporte les
@@ -389,6 +440,71 @@ if ($user->hasRight('gestionformation', 'creer')) {
 
     print '<div class="center"><br><input type="submit" class="button button-save" value="' . $langs->trans('AddInscription') . '"></div>';
     print '</form>';
+}
+
+// Stagiaires prédéclarés (contacts natifs, type Stagiaire sur cette
+// session) — pour un client entreprise, avant paiement de la facture.
+if ($user->hasRight('gestionformation', 'creer')) {
+    $stagsearch = GETPOST('stag_search', 'alpha');
+    $stagresults = [];
+    if (!empty($stagsearch)) {
+        $sql = 'SELECT rowid, firstname, lastname, email FROM ' . MAIN_DB_PREFIX . 'socpeople';
+        $sql .= " WHERE (lastname LIKE '%" . $db->escape($stagsearch) . "%'";
+        $sql .= " OR firstname LIKE '%" . $db->escape($stagsearch) . "%'";
+        $sql .= " OR email LIKE '%" . $db->escape($stagsearch) . "%')";
+        $sql .= ' AND entity IN (' . getEntity('contact') . ')';
+        $sql .= ' ORDER BY lastname ASC LIMIT 20';
+        $resqlstag = $db->query($sql);
+        if ($resqlstag) {
+            while ($objstag = $db->fetch_object($resqlstag)) {
+                $stagresults[$objstag->rowid] = trim($objstag->lastname . ' ' . $objstag->firstname) . ($objstag->email ? ' (' . $objstag->email . ')' : '');
+            }
+        }
+    }
+
+    print '<br><div style="padding: 15px; background: #f8f8f8; border-radius: 6px;">';
+    print '<h3>' . $langs->trans('PredeclaredStagiaires') . '</h3>';
+    print '<p class="opacitymedium">' . $langs->trans('PredeclaredStagiairesHelp') . '</p>';
+
+    $currentstagiaires = $session->liste_contact(-1, 'external', 0, 'STAGIAIRE');
+    if (is_array($currentstagiaires) && !empty($currentstagiaires)) {
+        print '<table class="noborder centpercent" style="margin-bottom: 10px;">';
+        foreach ($currentstagiaires as $cs) {
+            print '<tr><td>' . dol_escape_htmltag(trim(($cs['lastname'] ?? '') . ' ' . ($cs['firstname'] ?? ''))) . '</td>';
+            print '<td>' . dol_escape_htmltag($cs['email'] ?? '') . '</td>';
+            print '<td class="right"><a class="button smallpaddingimp button-cancel" href="session_card.php?id=' . $session->id . '&action=removestagiaire&linkid=' . (int) $cs['rowid'] . '&token=' . newToken() . '">' . $langs->trans('Remove') . '</a></td></tr>';
+        }
+        print '</table>';
+    } else {
+        print '<p class="opacitymedium">' . $langs->trans('NoStagiairePredeclared') . '</p>';
+    }
+
+    print '<form method="GET" action="' . $_SERVER['PHP_SELF'] . '" style="margin-bottom: 10px;">';
+    print '<input type="hidden" name="id" value="' . $session->id . '">';
+    print '<input type="text" name="stag_search" value="' . dol_escape_htmltag($stagsearch) . '" placeholder="' . $langs->trans('SearchContact') . '">';
+    print ' <input type="submit" class="button smallpaddingimp" value="' . $langs->trans('Search') . '">';
+    print '</form>';
+
+    print '<form method="POST" action="' . $_SERVER['PHP_SELF'] . '?id=' . $session->id . '">';
+    print '<input type="hidden" name="token" value="' . newToken() . '">';
+    print '<input type="hidden" name="action" value="addstagiaire">';
+
+    if (!empty($stagresults)) {
+        print '<select name="stag_fk_contact">';
+        print '<option value="">-- ' . $langs->trans('NewContact') . ' --</option>';
+        foreach ($stagresults as $cid => $clabel) {
+            print '<option value="' . $cid . '">' . dol_escape_htmltag($clabel) . '</option>';
+        }
+        print '</select> ';
+        print '<span class="opacitymedium">' . $langs->trans('OrFillManually') . '</span><br><br>';
+    }
+
+    print '<input type="email" name="stag_email" placeholder="Email" class="minwidth200"> ';
+    print '<input type="text" name="stag_firstname" placeholder="' . $langs->trans('Firstname') . '" class="minwidth150"> ';
+    print '<input type="text" name="stag_lastname" placeholder="' . $langs->trans('Lastname') . '" class="minwidth150"> ';
+    print '<input type="submit" class="button smallpaddingimp" value="' . $langs->trans('PredeclareStagiaire') . '">';
+    print '</form>';
+    print '</div>';
 }
 
 // Formulaire de rollover, caché par défaut (révélé par le bouton du titre).

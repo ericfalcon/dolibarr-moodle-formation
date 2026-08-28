@@ -15,16 +15,22 @@
  *  - échec de l'inscription = message d'événement + log serveur,
  *    jamais un blocage du paiement
  *
- * Identité du stagiaire à inscrire (choix validé le 27/08) :
- *  1. Contact lié à la facture avec le type "Stagiaire" (source=external,
- *     code=STAGIAIRE — cf. sql/llx_c_type_contact_stagiaire.sql)
- *  2. À défaut, le tiers facturé lui-même (cas d'un particulier facturé
- *     directement) — limite connue : la fiche tiers Dolibarr n'a pas de
- *     champ prénom séparé, seul le nom complet est disponible.
+ * Identité du stagiaire à inscrire (design revu le 27/08, deuxième
+ * itération — un stagiaire n'est un "contact de facture" que dans le
+ * cas d'un particulier ; pour une entreprise, deviner depuis la
+ * facture n'a pas de sens) :
+ *  1. Client PARTICULIER : le tiers facturé fait directement foi
+ *     (un vrai contact Dolibarr est créé/réutilisé, rattaché au tiers).
+ *  2. Client ENTREPRISE : recherche un stagiaire PRÉ-DÉCLARÉ — contact
+ *     natif Dolibarr de type "Stagiaire" (élément 'formation_session',
+ *     cf. sql/llx_c_type_contact_formation_session_stagiaire.sql),
+ *     ajouté à l'avance sur une session ouverte via session_card.php.
+ *     Sans pré-déclaration, AUCUNE inscription n'est devinée — juste
+ *     un message d'avertissement clair.
  *
- * Session ciblée : la session de la formation ayant la date de début la
- * plus proche dans le futur et non complète (effectif_max), à défaut la
- * session la plus récemment créée avec de la place. Aucune session
+ * Session ciblée : parmi les sessions ouvertes et non complètes de la
+ * formation, celle qui porte le stagiaire pré-déclaré (cas entreprise),
+ * ou la plus proche dans le futur (cas particulier). Aucune session
  * n'est jamais créée automatiquement (dates arbitraires à éviter).
  */
 
@@ -74,91 +80,6 @@ class InterfaceGestionformationTriggers extends DolibarrTriggers
             return;
         }
 
-        // Identité par défaut : contact "Stagiaire" lié à la facture,
-        // sinon le tiers facturé lui-même. Résolu une fois pour toute
-        // la facture (toutes les lignes formation de cette facture
-        // partagent la même personne, hypothèse raisonnable pour une
-        // facture individuelle ; à affiner si un jour une facture
-        // regroupe plusieurs stagiaires sur des lignes différentes).
-        $email = null;
-        $firstname = null;
-        $lastname = null;
-        $fk_contact = null;
-
-        $sql = 'SELECT fk_socpeople FROM ' . MAIN_DB_PREFIX . 'element_contact ec';
-        $sql .= ' INNER JOIN ' . MAIN_DB_PREFIX . 'c_type_contact tc ON tc.rowid = ec.fk_c_type_contact';
-        $sql .= " WHERE ec.element_id = " . (int) $invoice->id;
-        $sql .= " AND tc.element = 'facture' AND tc.code = 'STAGIAIRE'";
-        $sql .= ' LIMIT 1';
-        $resql = $db->query($sql);
-        if ($resql && $db->num_rows($resql) > 0) {
-            $obj = $db->fetch_object($resql);
-            $contact = new Contact($db);
-            if ($contact->fetch($obj->fk_socpeople) > 0) {
-                $email = $contact->email;
-                $firstname = $contact->firstname;
-                $lastname = $contact->lastname;
-                $fk_contact = $contact->id;
-            }
-        }
-
-        if (empty($email)) {
-            // Repli sur le tiers facturé : crée (ou réutilise s'il existe
-            // déjà, identifié par email) un vrai contact Dolibarr rattaché
-            // à ce tiers, puis le tague "Stagiaire" sur CETTE facture via
-            // add_contact() — l'API native Dolibarr pour lier un contact à
-            // un objet, ce qui le rend visible dans l'onglet Contacts/
-            // Adresses de la facture, pas juste une valeur recopiée en
-            // texte libre. Limite connue : la fiche tiers Dolibarr n'a pas
-            // de champ prénom séparé, seul le nom complet est disponible
-            // (mis en 'lastname', 'firstname' laissé vide).
-            if (!empty($invoice->thirdparty) && !empty($invoice->thirdparty->email)) {
-                $sql = 'SELECT rowid, firstname, lastname, email FROM ' . MAIN_DB_PREFIX . 'socpeople';
-                $sql .= ' WHERE fk_soc = ' . (int) $invoice->thirdparty->id;
-                $sql .= " AND email = '" . $db->escape($invoice->thirdparty->email) . "'";
-                $sql .= ' LIMIT 1';
-                $resql = $db->query($sql);
-
-                if ($resql && $db->num_rows($resql) > 0) {
-                    $obj = $db->fetch_object($resql);
-                    $fk_contact = (int) $obj->rowid;
-                    $email = $obj->email;
-                    $firstname = $obj->firstname;
-                    $lastname = $obj->lastname;
-                } else {
-                    $newcontact = new Contact($db);
-                    $newcontact->socid = $invoice->thirdparty->id;
-                    $newcontact->lastname = $invoice->thirdparty->name;
-                    $newcontact->firstname = '';
-                    $newcontact->email = $invoice->thirdparty->email;
-                    if ($newcontact->create($user) > 0) {
-                        $fk_contact = $newcontact->id;
-                        $email = $newcontact->email;
-                        $firstname = $newcontact->firstname;
-                        $lastname = $newcontact->lastname;
-                    } else {
-                        dol_syslog('gestionformation trigger BILL_PAYED: échec création contact repli pour facture ' . $invoice->ref, LOG_WARNING);
-                    }
-                }
-
-                // Rattache (ou confirme le rattachement) ce contact à la
-                // facture avec le type "Stagiaire" — jamais bloquant si ça
-                // échoue (ex. déjà lié).
-                if (!empty($fk_contact)) {
-                    try {
-                        $invoice->add_contact($fk_contact, 'STAGIAIRE', 'external');
-                    } catch (\Throwable $e) {
-                        dol_syslog('gestionformation trigger BILL_PAYED: add_contact a échoué (probablement déjà lié) : ' . $e->getMessage(), LOG_INFO);
-                    }
-                }
-            }
-        }
-
-        if (empty($email)) {
-            dol_syslog('gestionformation trigger BILL_PAYED: aucune identité de stagiaire trouvée pour la facture ' . $invoice->ref, LOG_WARNING);
-            return;
-        }
-
         $moodleapi = new MoodleApi($db);
         $formationobj = new Formation($db);
         $enrolledcount = 0;
@@ -179,12 +100,14 @@ class InterfaceGestionformationTriggers extends DolibarrTriggers
                 continue;
             }
 
-            $session = $this->findTargetSession($db, $formationobj->id);
-            if (!$session) {
-                setEventMessages('Gestion de formations : aucune session disponible pour "' . $formationobj->label . '" (facture ' . $invoice->ref . ') — inscription non créée automatiquement.', null, 'warnings');
-                dol_syslog('gestionformation trigger BILL_PAYED: aucune session cible trouvée pour formation ' . $formationobj->id, LOG_WARNING);
+            $identity = $this->resolveIdentity($db, $user, $invoice, $formationobj->id);
+            if (!$identity) {
+                setEventMessages('Gestion de formations : paiement reçu pour "' . $formationobj->label . '" (facture ' . $invoice->ref . ') mais aucun stagiaire identifié — pour un client entreprise, pré-déclarez un stagiaire sur une session ouverte (fiche session > "Stagiaires prédéclarés") avant paiement.', null, 'warnings');
+                dol_syslog('gestionformation trigger BILL_PAYED: aucune identité résolue pour formation ' . $formationobj->id . ', facture ' . $invoice->ref, LOG_WARNING);
                 continue;
             }
+
+            [$session, $email, $firstname, $lastname, $fk_contact] = $identity;
 
             $inscription = new FormationInscription($db);
             $inscription->fk_session = $session->id;
@@ -229,10 +152,105 @@ class InterfaceGestionformationTriggers extends DolibarrTriggers
     }
 
     /**
-     * Session cible : la plus proche dans le futur avec de la place,
-     * à défaut la plus récente avec de la place. Ne crée jamais de
-     * session (dates arbitraires à éviter pour un déclenchement
-     * automatique).
+     * Résout l'identité et la session cible pour une formation donnée.
+     * @return array{0:FormationSession,1:string,2:string,3:string,4:?int}|null [session, email, firstname, lastname, fk_contact]
+     */
+    private function resolveIdentity($db, User $user, $invoice, int $formationid): ?array
+    {
+        // Cas particulier : le tiers facturé fait directement foi.
+        if (!empty($invoice->thirdparty) && !empty($invoice->thirdparty->particulier)) {
+            if (empty($invoice->thirdparty->email)) {
+                return null;
+            }
+
+            $email = $invoice->thirdparty->email;
+            $firstname = '';
+            $lastname = $invoice->thirdparty->name;
+            $fk_contact = null;
+
+            $sql = 'SELECT rowid, firstname, lastname, email FROM ' . MAIN_DB_PREFIX . 'socpeople';
+            $sql .= ' WHERE fk_soc = ' . (int) $invoice->thirdparty->id;
+            $sql .= " AND email = '" . $db->escape($email) . "'";
+            $sql .= ' LIMIT 1';
+            $resql = $db->query($sql);
+            if ($resql && $db->num_rows($resql) > 0) {
+                $obj = $db->fetch_object($resql);
+                $fk_contact = (int) $obj->rowid;
+                $email = $obj->email;
+                $firstname = $obj->firstname;
+                $lastname = $obj->lastname;
+            } else {
+                $newcontact = new Contact($db);
+                $newcontact->socid = $invoice->thirdparty->id;
+                $newcontact->lastname = $lastname;
+                $newcontact->firstname = '';
+                $newcontact->email = $email;
+                if ($newcontact->create($user) > 0) {
+                    $fk_contact = $newcontact->id;
+                }
+            }
+
+            $session = $this->findTargetSession($db, $formationid);
+            if (!$session) {
+                return null;
+            }
+            return [$session, $email, $firstname, $lastname, $fk_contact];
+        }
+
+        // Cas entreprise : cherche un stagiaire pré-déclaré (contact natif
+        // type Stagiaire) sur une session ouverte de cette formation.
+        dol_include_once('/gestionformation/class/formationsession.class.php');
+        dol_include_once('/gestionformation/class/formationinscription.class.php');
+
+        $sessionobj = new FormationSession($db);
+        $sessions = $sessionobj->fetchAllForFormation($formationid);
+
+        foreach ($sessions as $s) {
+            if ($s->statut != 1) {
+                continue;
+            }
+            $stagiaires = $s->liste_contact(-1, 'external', 0, 'STAGIAIRE');
+            if (!is_array($stagiaires) || empty($stagiaires)) {
+                continue;
+            }
+
+            // Déjà converti en inscription pour cette session ? (fk_contact
+            // déjà présent) — évite de re-déclencher indéfiniment sur les
+            // paiements suivants d'une même formation une fois honoré.
+            $inscriptionobj = new FormationInscription($db);
+            $existinginscriptions = $inscriptionobj->fetchAllForSession($s->id);
+            $existingcontactids = array_map(function ($i) {
+                return $i->fk_contact;
+            }, $existinginscriptions);
+
+            foreach ($stagiaires as $stag) {
+                $stagcontactid = (int) $stag['rowid'];
+                if (in_array($stagcontactid, $existingcontactids, true)) {
+                    continue; // déjà inscrit, rien à faire
+                }
+                if (empty($stag['email'])) {
+                    continue;
+                }
+                if (!empty($s->effectif_max) && count($existinginscriptions) >= $s->effectif_max) {
+                    continue; // session complète
+                }
+
+                return [
+                    $s,
+                    $stag['email'],
+                    $stag['firstname'] ?? '',
+                    $stag['lastname'] ?? '',
+                    $stagcontactid,
+                ];
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Session cible pour un client particulier : la plus proche dans le
+     * futur avec de la place, à défaut la plus récente avec de la place.
      */
     private function findTargetSession($db, int $formationid)
     {
@@ -255,7 +273,7 @@ class InterfaceGestionformationTriggers extends DolibarrTriggers
                 $inscriptionobj = new FormationInscription($db);
                 $count = count($inscriptionobj->fetchAllForSession($s->id));
                 if ($count >= $s->effectif_max) {
-                    continue; // complète
+                    continue;
                 }
             }
             $candidates[] = $s;
@@ -265,7 +283,6 @@ class InterfaceGestionformationTriggers extends DolibarrTriggers
             return null;
         }
 
-        // Priorité à la session future la plus proche.
         $futuresessions = array_filter($candidates, function ($s) use ($now) {
             return !empty($s->date_debut_globale) && $s->date_debut_globale >= $now;
         });
@@ -276,7 +293,6 @@ class InterfaceGestionformationTriggers extends DolibarrTriggers
             return reset($futuresessions);
         }
 
-        // Sinon, la plus récemment créée avec de la place.
         usort($candidates, function ($a, $b) {
             return $b->date_creation <=> $a->date_creation;
         });
