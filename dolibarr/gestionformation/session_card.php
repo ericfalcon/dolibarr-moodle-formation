@@ -16,6 +16,7 @@ require __DIR__ . '/inc/bootstrap.php';
 dol_include_once('/gestionformation/class/formation.class.php');
 dol_include_once('/gestionformation/class/formationsession.class.php');
 dol_include_once('/gestionformation/class/formationinscription.class.php');
+dol_include_once('/gestionformation/class/formationsessionrollover.class.php');
 dol_include_once('/gestionformation/class/moodleapi.class.php');
 
 global $db, $langs, $user, $conf;
@@ -39,6 +40,97 @@ $formation = new Formation($db);
 $formation->fetch($session->fk_formation);
 
 $enrolresult = null;
+
+// Rollover : crée une nouvelle session à partir de celle-ci, reporte les
+// inscriptions non abandonnées (sélection possible), ré-inscrit sur
+// Moodle si e-learning (nouveau groupe, nouvelles dates — jamais de
+// réutilisation de l'ancienne inscription). La session source n'est
+// JAMAIS modifiée : son historique reste intact pour la traçabilité.
+if ($action == 'dorollover' && $user->hasRight('gestionformation', 'creer')) {
+    $newref = GETPOST('new_ref', 'alpha');
+    $newdatestart = GETPOST('new_date_debut', 'alpha') ? dol_stringtotime(GETPOST('new_date_debut', 'alpha')) : null;
+    $newdateend = GETPOST('new_date_fin', 'alpha') ? dol_stringtotime(GETPOST('new_date_fin', 'alpha')) : null;
+    $newgroupname = GETPOST('new_moodle_group_name', 'alpha');
+    $neweffectifmax = GETPOST('new_effectif_max', 'int') ?: null;
+    $keepids = GETPOST('keep', 'array');
+    $keepids = is_array($keepids) ? array_map('intval', $keepids) : [];
+
+    $newsession = new FormationSession($db);
+    $newsession->fk_formation = $session->fk_formation;
+    $newsession->ref = $newref;
+    $newsession->date_debut_globale = $newdatestart;
+    $newsession->date_fin_globale = $newdateend;
+    $newsession->moodle_group_name = $formation->hasElearningComponent() ? $newgroupname : null;
+    $newsession->effectif_max = $neweffectifmax;
+    $newsession->statut = 1;
+
+    $resultsession = $newsession->create($user);
+    if ($resultsession <= 0) {
+        setEventMessages($newsession->error, $newsession->errors, 'errors');
+    } else {
+        $moodleapi = new MoodleApi($db);
+        $inscriptionobjrollover = new FormationInscription($db);
+        $sourceinscriptions = $inscriptionobjrollover->fetchAllForSession($session->id);
+        $reportedcount = 0;
+
+        foreach ($sourceinscriptions as $srcinsc) {
+            if ($srcinsc->statut == 'abandon' || !in_array($srcinsc->id, $keepids, true)) {
+                continue;
+            }
+
+            $newinsc = new FormationInscription($db);
+            $newinsc->fk_session = $newsession->id;
+            $newinsc->fk_contact = $srcinsc->fk_contact;
+            $newinsc->email = $srcinsc->email;
+            $newinsc->firstname = $srcinsc->firstname;
+            $newinsc->lastname = $srcinsc->lastname;
+            $newinsc->statut = 'inscrit';
+
+            if ($formation->hasElearningComponent() && !empty($formation->fk_moodle_course)) {
+                if (empty($newsession->moodle_group_name)) {
+                    $newsession->moodle_group_name = !empty($newsession->ref) ? $newsession->ref : ('Session_' . $newsession->id);
+                }
+                $timestart = $newsession->date_debut_globale ?: 0;
+                $timeend = $newsession->date_fin_globale ?: 0;
+
+                $rolloverenrolresult = $moodleapi->enrolUser(
+                    $formation->fk_moodle_course,
+                    $newinsc->email,
+                    $newinsc->firstname,
+                    $newinsc->lastname,
+                    $newsession->moodle_group_name,
+                    $timestart,
+                    $timeend
+                );
+
+                if ($rolloverenrolresult !== false && !empty($rolloverenrolresult['success'])) {
+                    $newinsc->fk_moodle_userid = $rolloverenrolresult['userid'];
+                    if (empty($newsession->fk_moodle_group) && !empty($rolloverenrolresult['groupid'])) {
+                        $newsession->fk_moodle_group = $rolloverenrolresult['groupid'];
+                        $newsession->update($user);
+                    }
+                }
+                // Échec Moodle ponctuel : l'inscription locale est quand
+                // même créée (visible sans lien Moodle), pas de blocage
+                // en cascade sur le reste du report.
+            }
+
+            if ($newinsc->create($user) > 0) {
+                $reportedcount++;
+            }
+        }
+
+        $rollovertrace = new FormationSessionRollover($db);
+        $rollovertrace->fk_session_source = $session->id;
+        $rollovertrace->fk_session_cible = $newsession->id;
+        $rollovertrace->nb_inscriptions_reportees = $reportedcount;
+        $rollovertrace->create($user);
+
+        setEventMessages($langs->trans('RolloverDone', $reportedcount), null);
+        header('Location: session_card.php?id=' . $newsession->id);
+        exit;
+    }
+}
 
 // Ajout d'une inscription.
 if ($action == 'addinscription' && $user->hasRight('gestionformation', 'creer')) {
@@ -188,6 +280,9 @@ $titleactions = '<a class="butAction" href="seance.php?id=' . $session->id . '">
 if ($formation->hasElearningComponent() && !empty($formation->fk_moodle_course)) {
     $titleactions .= ' <a class="butAction" href="progression.php?id=' . $session->id . '">' . $langs->trans('ProgressTracking') . '</a>';
 }
+if ($user->hasRight('gestionformation', 'creer')) {
+    $titleactions .= ' <a class="butAction" href="#" onclick="document.getElementById(\'rolloverform\').style.display=\'block\'; window.scrollTo(0, document.body.scrollHeight); return false;">' . $langs->trans('Rollover') . '</a>';
+}
 print load_fiche_titre($session->ref . ' — ' . $formation->label, $titleactions, 'generic');
 
 print '<table class="border centpercent">';
@@ -294,6 +389,48 @@ if ($user->hasRight('gestionformation', 'creer')) {
 
     print '<div class="center"><br><input type="submit" class="button button-save" value="' . $langs->trans('AddInscription') . '"></div>';
     print '</form>';
+}
+
+// Formulaire de rollover, caché par défaut (révélé par le bouton du titre).
+if ($user->hasRight('gestionformation', 'creer')) {
+    $rolloverinscriptionobj = new FormationInscription($db);
+    $rolloverinscriptions = $rolloverinscriptionobj->fetchAllForSession($session->id);
+
+    print '<div id="rolloverform" style="display:none; margin-top: 30px; padding: 15px; background: #f8f8f8; border-radius: 6px;">';
+    print '<h3>' . $langs->trans('Rollover') . '</h3>';
+    print '<p class="opacitymedium">' . $langs->trans('RolloverHelp') . '</p>';
+
+    print '<form method="POST" action="' . $_SERVER['PHP_SELF'] . '?id=' . $session->id . '">';
+    print '<input type="hidden" name="token" value="' . newToken() . '">';
+    print '<input type="hidden" name="action" value="dorollover">';
+
+    print '<table class="border centpercent">';
+    print '<tr><td class="fieldrequired titlefield">' . $langs->trans('Ref') . '</td><td><input type="text" name="new_ref" required></td></tr>';
+    print '<tr><td>' . $langs->trans('DateStart') . '</td><td><input type="date" name="new_date_debut"></td></tr>';
+    print '<tr><td>' . $langs->trans('DateEnd') . '</td><td><input type="date" name="new_date_fin"></td></tr>';
+    if ($formation->hasElearningComponent()) {
+        print '<tr><td>' . $langs->trans('GroupName') . ' <span class="opacitymedium">(' . $langs->trans('MoodleGroupHelp') . ')</span></td><td><input type="text" name="new_moodle_group_name"></td></tr>';
+    }
+    print '<tr><td>' . $langs->trans('MaxAttendees') . '</td><td><input type="number" name="new_effectif_max" value="' . (int) $session->effectif_max . '"></td></tr>';
+    print '</table>';
+
+    if (!empty($rolloverinscriptions)) {
+        print '<p style="margin-top: 15px;"><strong>' . $langs->trans('RolloverKeepWho') . '</strong></p>';
+        print '<label><input type="checkbox" id="rollover_toggle_all" checked onclick="document.querySelectorAll(\'.rollover-keep-cb\').forEach(function(cb){cb.checked=this.checked;}.bind(this));"> ' . $langs->trans('All') . '</label>';
+        print '<table class="noborder centpercent" style="margin-top: 5px;">';
+        foreach ($rolloverinscriptions as $ri) {
+            if ($ri->statut == 'abandon') {
+                continue; // jamais reporté, pas d'intérêt à l'afficher comme choix
+            }
+            print '<tr><td style="width:30px;"><input type="checkbox" class="rollover-keep-cb" name="keep[]" value="' . $ri->id . '" checked></td>';
+            print '<td>' . dol_escape_htmltag($ri->lastname) . ' ' . dol_escape_htmltag($ri->firstname) . ' <span class="opacitymedium">(' . dol_escape_htmltag($ri->email) . ')</span></td></tr>';
+        }
+        print '</table>';
+    }
+
+    print '<div class="center"><br><input type="submit" class="button button-save" value="' . $langs->trans('RolloverConfirm') . '"></div>';
+    print '</form>';
+    print '</div>';
 }
 
 llxFooter();

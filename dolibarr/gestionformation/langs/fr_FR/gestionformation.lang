@@ -172,36 +172,44 @@ ConnectionTimeDisclaimer=Le temps de connexion est calculé à partir de l'ensem
 SessionsDetected=session(s) détectée(s)
 
 CompanyLinks=Entreprises (IOMAD)
-CompanyLinksHelp=Rattache un tiers Dolibarr à une Company IOMAD existante (mapping strict : un tiers = une Company), ou en crée une nouvelle si nécessaire.
+CompanyLinksHelp=Rattache un tiers Dolibarr à une entreprise IOMAD existante (mapping strict : un tiers = une entreprise), ou en crée une nouvelle si nécessaire.
 StatutActif=Actif
 StatutASuspendre=À suspendre
 StatutSuspendu=Suspendu
 StatutASupprimer=À supprimer
 AlreadyLinked=Déjà rattaché
 NotLinked=Non rattaché
-SelectCompany=Sélectionner une company
+SelectCompany=Sélectionner une entreprise
 Link=Rattacher
-CreateNewCompany=Créer une nouvelle company
-CreateCompanyWarning=Cas rare : uniquement nécessaire si ce client souhaite lui-même revendre vos formations ou créer ses propres cours sur l'instance IOMAD mise à disposition. Dans la grande majorité des cas, préférez le rattachement à une company existante ci-dessus. Fonctionnalité non testée en conditions réelles à ce stade — la company créée sera minimale (nom, shortname, ville) et pourra nécessiter un complément de configuration manuel côté admin IOMAD.
+CreateNewCompany=Créer une nouvelle entreprise
+CreateCompanyWarning=Cas rare : uniquement nécessaire si ce client souhaite lui-même revendre vos formations ou créer ses propres cours sur l'instance IOMAD mise à disposition. Dans la grande majorité des cas, préférez le rattachement à une entreprise existante ci-dessus. Fonctionnalité non testée en conditions réelles à ce stade — l'entreprise créée sera minimale (nom, nom court, ville) et pourra nécessiter un complément de configuration manuel côté admin IOMAD.
 CompanyName=Nom complet
-CompanyShortname=Nom court (shortname)
+CompanyShortname=Nom court
 City=Ville
-CompanyLinked=Tiers rattaché à la company
+CompanyLinked=Tiers rattaché à l'entreprise
 SearchThirdParty=Rechercher un tiers par nom
 Search=Rechercher
 Reset=Réinitialiser
 Unlink=Délier
-ConfirmUnlink=Confirmer la déliaison ? Le rattachement Dolibarr sera retiré, la Company IOMAD elle-même ne sera pas modifiée.
+ConfirmUnlink=Confirmer la déliaison ? Le rattachement Dolibarr sera retiré, l'entreprise IOMAD elle-même ne sera pas modifiée.
 CompanyUnlinked=Rattachement retiré
 
 CompanyReport=Reporting entreprise
 SelectThirdParty=Sélectionner un tiers
 SelectFormation=Sélectionner une formation
 ShowReport=Afficher le rapport
-ThirdPartyNotLinked=Ce tiers n'est rattaché à aucune Company IOMAD. Rattachez-le d'abord depuis l'écran Entreprises (IOMAD).
-NoUsersInCompany=Aucun utilisateur trouvé pour cette Company IOMAD.
+ThirdPartyNotLinked=Ce tiers n'est rattaché à aucune entreprise IOMAD. Rattachez-le d'abord depuis l'écran Entreprises (IOMAD).
+NoUsersInCompany=Aucun utilisateur trouvé pour cette entreprise IOMAD.
+IomadCompany=Entreprise IOMAD
 CompletedOutOf=participant(s) ont terminé la formation
 Enrolled=Inscrit
 ViewButton=Voir
 SharedWithCompanies=Partagé avec
 CourseNotFoundOnMoodle=cours introuvable sur Moodle
+
+Rollover=Reconduire (rollover)
+RolloverHelp=Crée une nouvelle session à partir de celle-ci, avec de nouvelles dates. Les inscriptions cochées ci-dessous sont reportées : si la formation a une composante e-learning, elles sont réellement réinscrites sur Moodle (nouveau groupe, nouvelles dates). L'historique de cette session n'est jamais modifié.
+RolloverKeepWho=Inscriptions à reporter :
+All=Tous
+RolloverConfirm=Créer la session suivante
+RolloverDone=Session suivante créée avec %s inscription(s) reportée(s)
