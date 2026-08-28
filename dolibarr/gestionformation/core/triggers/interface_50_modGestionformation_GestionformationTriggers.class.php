@@ -103,11 +103,54 @@ class InterfaceGestionformationTriggers extends DolibarrTriggers
         }
 
         if (empty($email)) {
-            // Repli sur le tiers facturé lui-même.
+            // Repli sur le tiers facturé : crée (ou réutilise s'il existe
+            // déjà, identifié par email) un vrai contact Dolibarr rattaché
+            // à ce tiers, puis le tague "Stagiaire" sur CETTE facture via
+            // add_contact() — l'API native Dolibarr pour lier un contact à
+            // un objet, ce qui le rend visible dans l'onglet Contacts/
+            // Adresses de la facture, pas juste une valeur recopiée en
+            // texte libre. Limite connue : la fiche tiers Dolibarr n'a pas
+            // de champ prénom séparé, seul le nom complet est disponible
+            // (mis en 'lastname', 'firstname' laissé vide).
             if (!empty($invoice->thirdparty) && !empty($invoice->thirdparty->email)) {
-                $email = $invoice->thirdparty->email;
-                $lastname = $invoice->thirdparty->name;
-                $firstname = '';
+                $sql = 'SELECT rowid, firstname, lastname, email FROM ' . MAIN_DB_PREFIX . 'socpeople';
+                $sql .= ' WHERE fk_soc = ' . (int) $invoice->thirdparty->id;
+                $sql .= " AND email = '" . $db->escape($invoice->thirdparty->email) . "'";
+                $sql .= ' LIMIT 1';
+                $resql = $db->query($sql);
+
+                if ($resql && $db->num_rows($resql) > 0) {
+                    $obj = $db->fetch_object($resql);
+                    $fk_contact = (int) $obj->rowid;
+                    $email = $obj->email;
+                    $firstname = $obj->firstname;
+                    $lastname = $obj->lastname;
+                } else {
+                    $newcontact = new Contact($db);
+                    $newcontact->socid = $invoice->thirdparty->id;
+                    $newcontact->lastname = $invoice->thirdparty->name;
+                    $newcontact->firstname = '';
+                    $newcontact->email = $invoice->thirdparty->email;
+                    if ($newcontact->create($user) > 0) {
+                        $fk_contact = $newcontact->id;
+                        $email = $newcontact->email;
+                        $firstname = $newcontact->firstname;
+                        $lastname = $newcontact->lastname;
+                    } else {
+                        dol_syslog('gestionformation trigger BILL_PAYED: échec création contact repli pour facture ' . $invoice->ref, LOG_WARNING);
+                    }
+                }
+
+                // Rattache (ou confirme le rattachement) ce contact à la
+                // facture avec le type "Stagiaire" — jamais bloquant si ça
+                // échoue (ex. déjà lié).
+                if (!empty($fk_contact)) {
+                    try {
+                        $invoice->add_contact($fk_contact, 'STAGIAIRE', 'external');
+                    } catch (\Throwable $e) {
+                        dol_syslog('gestionformation trigger BILL_PAYED: add_contact a échoué (probablement déjà lié) : ' . $e->getMessage(), LOG_INFO);
+                    }
+                }
             }
         }
 
