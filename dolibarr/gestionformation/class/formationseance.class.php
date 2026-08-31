@@ -60,6 +60,10 @@ class FormationSeance extends CommonObject
                 'distanciel_synchrone' => 'TypeSeanceDistancielSynchrone',
             ],
         ],
+        'rappel_envoye' => [
+            'type' => 'integer', 'label' => 'RappelEnvoye', 'enabled' => 1,
+            'visible' => 0, 'notnull' => 0, 'default' => 0, 'position' => 85,
+        ],
         'date_creation' => [
             'type' => 'datetime', 'label' => 'DateCreation', 'enabled' => 1,
             'visible' => -2, 'notnull' => 1, 'position' => 500,
@@ -80,6 +84,7 @@ class FormationSeance extends CommonObject
     public $lieu;
     public $fk_formateur;
     public $type_seance;
+    public $rappel_envoye;
     public $date_creation;
     public $fk_user_creat;
 

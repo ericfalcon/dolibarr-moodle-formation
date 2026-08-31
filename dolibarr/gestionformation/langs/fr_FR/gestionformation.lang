@@ -253,3 +253,6 @@ ConfirmDeleteSeance=Confirmer la suppression de cette séance ? Impossible si de
 CannotDeleteInscriptionHasEmargements=Impossible de supprimer : %s émargement(s) existe(nt) pour cette inscription (preuve jamais effacée).
 InscriptionDeleted=Inscription supprimée localement — attention, elle n'a PAS été désinscrite de Moodle (fonctionnalité non disponible à ce stade).
 ConfirmDeleteInscription=Confirmer la suppression de cette inscription ? Elle ne sera PAS désinscrite de Moodle (juste retirée localement).
+
+ReminderEmailSubject=Rappel — %s
+ReminderEmailBody=Bonjour %s,<br><br>Rappel : la formation "%s" a lieu demain, le %s (%s, %s).
