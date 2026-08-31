@@ -318,6 +318,33 @@ if ($action == 'addinscription' && $user->hasRight('gestionformation', 'creer'))
     } // fin if (!$identityerror)
 }
 
+// Suppression d'une inscription : bloquée si un émargement existe
+// (preuve jamais perdue). Retire UNIQUEMENT l'enregistrement local —
+// ne désinscrit jamais de Moodle automatiquement (aucune fonction de
+// désinscription construite à ce stade ; l'inscription resterait donc
+// active côté Moodle après cette suppression locale).
+if ($action == 'deleteinscription' && $user->hasRight('gestionformation', 'creer') && GETPOST('iid', 'int')) {
+    $inscriptiontodelete = new FormationInscription($db);
+    if ($inscriptiontodelete->fetch(GETPOST('iid', 'int')) > 0) {
+        $sqlcheck = 'SELECT COUNT(*) as nb FROM ' . MAIN_DB_PREFIX . 'formation_emargement WHERE fk_inscription = ' . (int) $inscriptiontodelete->id;
+        $resqlcheck = $db->query($sqlcheck);
+        $nbemargements = $resqlcheck ? (int) $db->fetch_object($resqlcheck)->nb : 0;
+
+        if ($nbemargements > 0) {
+            setEventMessages($langs->trans('CannotDeleteInscriptionHasEmargements', $nbemargements), null, 'errors');
+        } else {
+            $result = $inscriptiontodelete->delete($user);
+            if ($result > 0) {
+                setEventMessages($langs->trans('InscriptionDeleted'), null, 'warnings');
+            } else {
+                setEventMessages($inscriptiontodelete->error, $inscriptiontodelete->errors, 'errors');
+            }
+        }
+    }
+    header('Location: session_card.php?id=' . $session->id);
+    exit;
+}
+
 llxHeader('', $langs->trans('Session'));
 
 gestionformation_breadcrumb([
@@ -359,10 +386,11 @@ print '<td>' . $langs->trans('Firstname') . '</td>';
 print '<td>Email</td>';
 print '<td>' . $langs->trans('Status') . '</td>';
 print '<td class="right">Moodle</td>';
+print '<td class="right"></td>';
 print '</tr>';
 
 if (empty($inscriptions)) {
-    print '<tr><td colspan="5" class="opacitymedium">' . $langs->trans('NoRecordFound') . '</td></tr>';
+    print '<tr><td colspan="6" class="opacitymedium">' . $langs->trans('NoRecordFound') . '</td></tr>';
 }
 
 foreach ($inscriptions as $insc) {
@@ -372,6 +400,7 @@ foreach ($inscriptions as $insc) {
     print '<td>' . dol_escape_htmltag($insc->email) . '</td>';
     print '<td>' . $langs->trans('Statut' . ucfirst($insc->statut)) . '</td>';
     print '<td class="right">' . ($insc->fk_moodle_userid ? 'userid=' . (int) $insc->fk_moodle_userid : '<span class="opacitymedium">—</span>') . '</td>';
+    print '<td class="right"><a class="button smallpaddingimp button-cancel" href="' . $_SERVER['PHP_SELF'] . '?id=' . $session->id . '&action=deleteinscription&iid=' . $insc->id . '&token=' . newToken() . '" onclick="return confirm(\'' . dol_escape_js($langs->trans('ConfirmDeleteInscription')) . '\');">' . $langs->trans('Delete') . '</a></td>';
     print '</tr>';
 }
 

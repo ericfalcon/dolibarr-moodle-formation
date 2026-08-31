@@ -79,6 +79,34 @@ if ($action == 'update' && $user->hasRight('gestionformation', 'creer')) {
     }
 }
 
+// Suppression d'une session : bloquée si des inscriptions ou des
+// séances existent (jamais de cascade automatique).
+if ($action == 'delete' && $user->hasRight('gestionformation', 'creer') && GETPOST('sid', 'int')) {
+    $sessiontodelete = new FormationSession($db);
+    if ($sessiontodelete->fetch(GETPOST('sid', 'int')) > 0) {
+        $sqlcheck1 = 'SELECT COUNT(*) as nb FROM ' . MAIN_DB_PREFIX . 'formation_inscription WHERE fk_session = ' . (int) $sessiontodelete->id;
+        $resqlcheck1 = $db->query($sqlcheck1);
+        $nbinsc = $resqlcheck1 ? (int) $db->fetch_object($resqlcheck1)->nb : 0;
+
+        $sqlcheck2 = 'SELECT COUNT(*) as nb FROM ' . MAIN_DB_PREFIX . 'formation_seance WHERE fk_session = ' . (int) $sessiontodelete->id;
+        $resqlcheck2 = $db->query($sqlcheck2);
+        $nbseances = $resqlcheck2 ? (int) $db->fetch_object($resqlcheck2)->nb : 0;
+
+        if ($nbinsc > 0 || $nbseances > 0) {
+            setEventMessages($langs->trans('CannotDeleteSessionHasChildren', $nbinsc, $nbseances), null, 'errors');
+        } else {
+            $result = $sessiontodelete->delete($user);
+            if ($result > 0) {
+                setEventMessages($langs->trans('SessionDeleted'), null);
+            } else {
+                setEventMessages($sessiontodelete->error, $sessiontodelete->errors, 'errors');
+            }
+        }
+    }
+    header('Location: session.php?id=' . $fk_formation);
+    exit;
+}
+
 llxHeader('', $langs->trans('Sessions'));
 
 gestionformation_breadcrumb([
@@ -120,7 +148,8 @@ if ($action != 'create' && $action != 'edit') {
         print '<td class="right">' . ($s->effectif_max ?: '') . '</td>';
         print '<td class="right">';
         print '<a class="button smallpaddingimp" href="session_card.php?id=' . $s->id . '">' . $langs->trans('ViewButton') . '</a> ';
-        print '<a class="button smallpaddingimp" href="' . $_SERVER['PHP_SELF'] . '?id=' . $fk_formation . '&action=edit&sid=' . $s->id . '">' . $langs->trans('Modify') . '</a>';
+        print '<a class="button smallpaddingimp" href="' . $_SERVER['PHP_SELF'] . '?id=' . $fk_formation . '&action=edit&sid=' . $s->id . '">' . $langs->trans('Modify') . '</a> ';
+        print '<a class="button smallpaddingimp button-cancel" href="' . $_SERVER['PHP_SELF'] . '?id=' . $fk_formation . '&action=delete&sid=' . $s->id . '&token=' . newToken() . '" onclick="return confirm(\'' . dol_escape_js($langs->trans('ConfirmDeleteSession')) . '\');">' . $langs->trans('Delete') . '</a>';
         print '</td>';
         print '</tr>';
     }

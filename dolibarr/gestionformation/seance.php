@@ -84,6 +84,30 @@ if ($action == 'update' && $user->hasRight('gestionformation', 'creer')) {
     }
 }
 
+// Suppression d'une séance : bloquée si des émargements existent
+// (jamais de perte d'une preuve d'émargement).
+if ($action == 'delete' && $user->hasRight('gestionformation', 'creer') && GETPOST('seid', 'int')) {
+    $seancetodelete = new FormationSeance($db);
+    if ($seancetodelete->fetch(GETPOST('seid', 'int')) > 0) {
+        $sqlcheck = 'SELECT COUNT(*) as nb FROM ' . MAIN_DB_PREFIX . 'formation_emargement WHERE fk_seance = ' . (int) $seancetodelete->id;
+        $resqlcheck = $db->query($sqlcheck);
+        $nbemargements = $resqlcheck ? (int) $db->fetch_object($resqlcheck)->nb : 0;
+
+        if ($nbemargements > 0) {
+            setEventMessages($langs->trans('CannotDeleteSeanceHasEmargements', $nbemargements), null, 'errors');
+        } else {
+            $result = $seancetodelete->delete($user);
+            if ($result > 0) {
+                setEventMessages($langs->trans('SeanceDeleted'), null);
+            } else {
+                setEventMessages($seancetodelete->error, $seancetodelete->errors, 'errors');
+            }
+        }
+    }
+    header('Location: seance.php?id=' . $fk_session);
+    exit;
+}
+
 llxHeader('', $langs->trans('Seances'));
 
 gestionformation_breadcrumb([
@@ -125,7 +149,8 @@ if ($action != 'create' && $action != 'edit') {
         print '<td>' . $langs->trans('TypeSeance' . ($s->type_seance == 'presentiel' ? 'Presentiel' : 'DistancielSynchrone')) . '</td>';
         print '<td class="right">';
         print '<a class="button smallpaddingimp" href="' . $_SERVER['PHP_SELF'] . '?id=' . $fk_session . '&action=edit&seid=' . $s->id . '">' . $langs->trans('Modify') . '</a> ';
-        print '<a class="button smallpaddingimp" href="emargement.php?id=' . $s->id . '">' . $langs->trans('Emargement') . '</a>';
+        print '<a class="button smallpaddingimp" href="emargement.php?id=' . $s->id . '">' . $langs->trans('Emargement') . '</a> ';
+        print '<a class="button smallpaddingimp button-cancel" href="' . $_SERVER['PHP_SELF'] . '?id=' . $fk_session . '&action=delete&seid=' . $s->id . '&token=' . newToken() . '" onclick="return confirm(\'' . dol_escape_js($langs->trans('ConfirmDeleteSeance')) . '\');">' . $langs->trans('Delete') . '</a>';
         print '</td>';
         print '</tr>';
     }

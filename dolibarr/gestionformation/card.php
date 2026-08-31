@@ -74,6 +74,28 @@ if ($action == 'update' && $user->hasRight('gestionformation', 'creer')) {
     }
 }
 
+// Suppression d'une formation : bloquée si des sessions existent
+// (jamais de cascade automatique qui effacerait sessions/inscriptions/
+// émargements sans que ce soit explicitement voulu).
+if ($action == 'delete' && $user->hasRight('gestionformation', 'creer') && $object->id > 0) {
+    $sqlcheck = 'SELECT COUNT(*) as nb FROM ' . MAIN_DB_PREFIX . 'formation_session WHERE fk_formation = ' . (int) $object->id;
+    $resqlcheck = $db->query($sqlcheck);
+    $nbsessions = $resqlcheck ? (int) $db->fetch_object($resqlcheck)->nb : 0;
+
+    if ($nbsessions > 0) {
+        setEventMessages($langs->trans('CannotDeleteFormationHasSessions', $nbsessions), null, 'errors');
+    } else {
+        $result = $object->delete($user);
+        if ($result > 0) {
+            setEventMessages($langs->trans('FormationDeleted'), null);
+            header('Location: list.php');
+            exit;
+        } else {
+            setEventMessages($object->error, $object->errors, 'errors');
+        }
+    }
+}
+
 // Création de la fiche produit service associée (pour vendre la formation).
 // N'écrase jamais un fk_product déjà renseigné.
 if ($action == 'createproduct' && $user->hasRight('gestionformation', 'creer') && empty($object->fk_product)) {
@@ -227,6 +249,9 @@ if ($action == 'create' || $action == 'edit') {
     }
     if (empty($object->fk_product) && $user->hasRight('gestionformation', 'creer')) {
         print '<a class="butAction" href="' . $_SERVER['PHP_SELF'] . '?id=' . $object->id . '&action=createproduct&token=' . newToken() . '">' . $langs->trans('CreateLinkedProduct') . '</a>';
+    }
+    if ($user->hasRight('gestionformation', 'creer')) {
+        print '<a class="butActionDelete" href="' . $_SERVER['PHP_SELF'] . '?id=' . $object->id . '&action=delete&token=' . newToken() . '" onclick="return confirm(\'' . dol_escape_js($langs->trans('ConfirmDeleteFormation')) . '\');">' . $langs->trans('Delete') . '</a>';
     }
     print '</div>';
 } else {

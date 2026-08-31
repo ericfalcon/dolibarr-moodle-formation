@@ -240,3 +240,16 @@ EmargementEmailSubject=Émargement — %s
 EmargementEmailBody=Bonjour %s,<br><br>Merci de confirmer votre présence à la formation "%s" du %s (%s, %s) en cliquant sur le lien ci-dessous à votre arrivée :
 EmargementEmailsSent=%s email(s) envoyé(s)
 EmargementEmailsFailed=%s envoi(s) ont échoué
+
+CannotDeleteFormationHasSessions=Impossible de supprimer : %s session(s) existe(nt) encore pour cette formation. Supprimez-les d'abord.
+FormationDeleted=Formation supprimée
+ConfirmDeleteFormation=Confirmer la suppression de cette formation ? Impossible si des sessions existent encore.
+CannotDeleteSessionHasChildren=Impossible de supprimer : %s inscription(s) et %s séance(s) existent encore pour cette session. Supprimez-les d'abord.
+SessionDeleted=Session supprimée
+ConfirmDeleteSession=Confirmer la suppression de cette session ? Impossible si des inscriptions ou séances existent encore.
+CannotDeleteSeanceHasEmargements=Impossible de supprimer : %s émargement(s) existe(nt) pour cette séance (preuve jamais effacée).
+SeanceDeleted=Séance supprimée
+ConfirmDeleteSeance=Confirmer la suppression de cette séance ? Impossible si des émargements existent.
+CannotDeleteInscriptionHasEmargements=Impossible de supprimer : %s émargement(s) existe(nt) pour cette inscription (preuve jamais effacée).
+InscriptionDeleted=Inscription supprimée localement — attention, elle n'a PAS été désinscrite de Moodle (fonctionnalité non disponible à ce stade).
+ConfirmDeleteInscription=Confirmer la suppression de cette inscription ? Elle ne sera PAS désinscrite de Moodle (juste retirée localement).
