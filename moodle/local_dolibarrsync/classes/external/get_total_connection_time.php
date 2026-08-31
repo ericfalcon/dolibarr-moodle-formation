@@ -57,7 +57,8 @@ class get_total_connection_time extends \external_api {
             'dateend' => $dateend,
         ]);
 
-        $stats = local_dolibarrsync_compute_session_stats($timestamps);
+        $threshold = ((int) (get_config('local_dolibarrsync', 'inactivitythreshold') ?: 20)) * 60;
+        $stats = local_dolibarrsync_compute_session_stats($timestamps, $threshold);
 
         return [
             'found'        => true,
