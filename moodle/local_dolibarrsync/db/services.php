@@ -75,6 +75,13 @@ $functions = [
         'type'        => 'write',
         'ajax'        => false,
     ],
+    'local_dolibarrsync_suspend_expired_enrolments' => [
+        'classname'   => 'local_dolibarrsync\external\suspend_expired_enrolments',
+        'methodname'  => 'execute',
+        'description' => 'Suspend les inscriptions manuelles dont la date de fin est dépassée (jamais de suppression).',
+        'type'        => 'write',
+        'ajax'        => false,
+    ],
     'local_dolibarrsync_get_company_info' => [
         'classname'   => 'local_dolibarrsync\external\get_company_info',
         'methodname'  => 'execute',

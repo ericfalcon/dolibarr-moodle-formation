@@ -31,7 +31,9 @@ if (!$res) {
 
 dol_include_once('/gestionformation/class/formationcompanylink.class.php');
 dol_include_once('/gestionformation/class/formationsession.class.php');
+dol_include_once('/gestionformation/class/formationinscription.class.php');
 dol_include_once('/gestionformation/class/formationsynclog.class.php');
+dol_include_once('/gestionformation/class/moodleapi.class.php');
 
 global $db, $user, $conf;
 
@@ -102,6 +104,45 @@ if ($resql) {
     }
 }
 
-echo "sync_check.php terminé : $nbtiersflagged tiers signalé(s) à suspendre, $nbsessionsarchived session(s) archivée(s).\n";
+// 3. Inscriptions expirées : passage local en 'termine' (à partir de
+// nos propres dates de session, source de vérité), puis demande à
+// Moodle de suspendre en conséquence (jamais de suppression — cf.
+// discussion du 27/08). Les deux étapes sont indépendantes : même si
+// l'appel Moodle échoue, nos statuts locaux restent corrects.
+$nbinscriptionsterminees = 0;
+
+$sql = 'SELECT i.rowid FROM ' . MAIN_DB_PREFIX . 'formation_inscription i';
+$sql .= ' INNER JOIN ' . MAIN_DB_PREFIX . 'formation_session s ON s.rowid = i.fk_session';
+$sql .= " WHERE i.statut IN ('inscrit', 'present')";
+$sql .= ' AND s.date_fin_globale IS NOT NULL AND s.date_fin_globale < ' . (int) dol_now();
+$sql .= ' AND i.fk_moodle_userid IS NOT NULL';
+$sql .= ' AND i.entity IN (' . getEntity('formation_inscription') . ')';
+
+$resql = $db->query($sql);
+if ($resql) {
+    while ($obj = $db->fetch_object($resql)) {
+        $inscription = new FormationInscription($db);
+        if ($inscription->fetch($obj->rowid) > 0) {
+            $inscription->statut = 'termine';
+            if ($inscription->update($user) > 0) {
+                $nbinscriptionsterminees++;
+            }
+        }
+    }
+}
+
+$moodleapi = new MoodleApi($db);
+$suspendresult = $moodleapi->suspendExpiredEnrolments();
+
+$log = new FormationSyncLog($db);
+$log->type_action = 'suspend_expired_enrolments';
+if ($suspendresult !== false) {
+    $log->resultat = (int) $suspendresult['suspendedcount'] . ' inscription(s) Moodle suspendue(s) (date de fin dépassée) ; ' . $nbinscriptionsterminees . ' statut(s) local(aux) passé(s) à "terminé".';
+} else {
+    $log->resultat = 'Échec de l\'appel Moodle suspend_expired_enrolments : ' . $moodleapi->error . ' ; ' . $nbinscriptionsterminees . ' statut(s) local(aux) passé(s) à "terminé" malgré tout.';
+}
+$log->create($user);
+
+echo "sync_check.php terminé : $nbtiersflagged tiers signalé(s) à suspendre, $nbsessionsarchived session(s) archivée(s), $nbinscriptionsterminees inscription(s) passée(s) à terminé.\n";
 
 $db->close();

@@ -214,6 +214,17 @@ class MoodleApi
     }
 
     /**
+     * Appelle local_dolibarrsync_suspend_expired_enrolments : suspend
+     * (jamais ne supprime) les inscriptions manuelles Moodle dont la
+     * date de fin est dépassée.
+     * @return array|false
+     */
+    public function suspendExpiredEnrolments()
+    {
+        return $this->call('local_dolibarrsync_suspend_expired_enrolments', []);
+    }
+
+    /**
      * Effectue l'appel REST brut vers Moodle et décode la réponse JSON.
      *
      * @param string $function Nom de la fonction externe Moodle
