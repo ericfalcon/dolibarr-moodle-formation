@@ -232,3 +232,11 @@ CompanySuspended=Company suspendue
 CompanyReactivated=Company réactivée
 DetectionIgnored=Détection ignorée, lien remis à actif
 NoPendingSync=Aucune synchronisation en attente de validation.
+
+SendByEmail=Envoyer
+SendSelectedLinks=Envoyer les liens sélectionnés
+NoEmail=Aucun email renseigné pour ce participant
+EmargementEmailSubject=Émargement — %s
+EmargementEmailBody=Bonjour %s,<br><br>Merci de confirmer votre présence à la formation "%s" du %s (%s, %s) en cliquant sur le lien ci-dessous à votre arrivée :
+EmargementEmailsSent=%s email(s) envoyé(s)
+EmargementEmailsFailed=%s envoi(s) ont échoué

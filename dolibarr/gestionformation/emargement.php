@@ -49,6 +49,64 @@ $formation->fetch($session->fk_formation);
 $inscriptionobj = new FormationInscription($db);
 $inscriptions = $inscriptionobj->fetchAllForSession($session->id);
 
+// Envoi par email des liens self-service (un ou plusieurs participants),
+// pour les séances présentielles uniquement. N'envoie jamais à quelqu'un
+// déjà émargé. Chaque échec d'envoi individuel est signalé mais
+// n'empêche pas les envois suivants.
+if ($action == 'sendlinks' && $user->hasRight('gestionformation', 'creer') && $seance->type_seance != 'distanciel_synchrone') {
+    require_once DOL_DOCUMENT_ROOT . '/core/class/CMailFile.class.php';
+
+    $existingemargementsforsend = (new FormationEmargement($db))->fetchAllForSeance($seance->id);
+    $sendids = GETPOST('send', 'array');
+    $sendids = is_array($sendids) ? array_map('intval', $sendids) : [];
+    $baseurlforsend = gestionformation_url('emargement_public.php', true);
+
+    $sentcount = 0;
+    $failcount = 0;
+
+    foreach ($inscriptions as $sendinsc) {
+        if (!in_array($sendinsc->id, $sendids, true) || isset($existingemargementsforsend[$sendinsc->id])) {
+            continue;
+        }
+        if (empty($sendinsc->email)) {
+            continue;
+        }
+
+        $tokenvalue = $sendinsc->getOrCreateToken($user);
+        $selflink = $baseurlforsend . '?seance=' . $seance->id . '&token=' . urlencode($tokenvalue);
+
+        $horaire = trim(($seance->heure_debut ?: '') . ($seance->heure_fin ? ' - ' . $seance->heure_fin : ''));
+        $subject = $langs->trans('EmargementEmailSubject', $formation->label);
+        $body = $langs->trans('EmargementEmailBody',
+            dol_escape_htmltag($sendinsc->firstname),
+            dol_escape_htmltag($formation->label),
+            dol_print_date($seance->date_seance, 'day'),
+            dol_escape_htmltag($horaire),
+            dol_escape_htmltag($seance->lieu ?: '')
+        );
+        $body .= '<br><br><a href="' . $selflink . '">' . $selflink . '</a>';
+
+        $mail = new CMailFile($subject, $sendinsc->email, getDolGlobalString('MAIN_MAIL_EMAIL_FROM'), $body, [], [], [], '', '', 0, 1);
+        $result = $mail->sendfile();
+
+        if ($result) {
+            $sentcount++;
+        } else {
+            $failcount++;
+            dol_syslog('gestionformation emargement.php: échec envoi email à ' . $sendinsc->email . ' — ' . $mail->error, LOG_WARNING);
+        }
+    }
+
+    if ($sentcount > 0) {
+        setEventMessages($langs->trans('EmargementEmailsSent', $sentcount), null);
+    }
+    if ($failcount > 0) {
+        setEventMessages($langs->trans('EmargementEmailsFailed', $failcount), null, 'warnings');
+    }
+    header('Location: emargement.php?id=' . $seance->id);
+    exit;
+}
+
 // Enregistrement manuel (présentiel) : coche = présent = émargement créé
 // s'il n'existe pas déjà. Décoché = pas de trace créée (on ne supprime
 // jamais un émargement existant depuis cet écran — une correction
@@ -184,32 +242,64 @@ if ($seance->type_seance == 'distanciel_synchrone') {
 } else {
     print '<br><p class="opacitymedium">' . $langs->trans('EmargementPresentielHelp') . '</p>';
 
-    // Liens personnels d'émargement self-service (base pour un QR code).
-    // Pas d'image QR générée automatiquement ici : soit un service
-    // externe recevrait le lien personnel (donc le token) de chaque
-    // participant, soit un encodeur QR maison non vérifié — les deux
-    // options posent un vrai risque. Le lien brut peut être collé dans
-    // n'importe quel générateur de QR code de confiance si besoin.
+    // Liens personnels d'émargement self-service, avec QR code rendu
+    // ENTIÈREMENT côté navigateur (bibliothèque JS chargée depuis un
+    // CDN, mais le lien personnel — donc le token — ne quitte jamais
+    // le navigateur du formateur : contrairement à un service externe
+    // de génération de QR, aucune donnée personnelle n'est transmise
+    // à un tiers). Le lien texte reste affiché en repli fiable si le
+    // rendu JS échoue pour une raison ou une autre (jamais testé en
+    // conditions réelles avant ce déploiement — vérifier que le QR
+    // scanne correctement avec un téléphone).
     if ($user->hasRight('gestionformation', 'creer')) {
-        print '<details style="margin-top: 10px;"><summary style="cursor:pointer;">' . $langs->trans('ShowSelfCheckinLinks') . '</summary>';
+        print '<details style="margin-top: 10px;" open><summary style="cursor:pointer;">' . $langs->trans('ShowSelfCheckinLinks') . '</summary>';
         print '<p class="opacitymedium">' . $langs->trans('SelfCheckinLinksHelp', 30) . '</p>';
-        print '<table class="noborder centpercent"><tr class="liste_titre"><td>' . $langs->trans('Lastname') . '</td><td>' . $langs->trans('Firstname') . '</td><td>Lien</td></tr>';
 
-        // URL absolue self-service via le helper centralisé (cf. bootstrap.php) :
-        // dol_buildpath a injecté le chemin disque du serveur sur cette
-        // installation, aussi bien en type relatif qu'absolu.
+        print '<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>';
+
+        print '<form method="POST" action="' . $_SERVER['PHP_SELF'] . '?id=' . $seance->id . '">';
+        print '<input type="hidden" name="token" value="' . newToken() . '">';
+        print '<input type="hidden" name="action" value="sendlinks">';
+
+        print '<table class="noborder centpercent"><tr class="liste_titre">';
+        print '<td class="center">' . $langs->trans('SendByEmail') . '</td>';
+        print '<td>' . $langs->trans('Lastname') . '</td><td>' . $langs->trans('Firstname') . '</td><td>Lien</td><td>QR</td></tr>';
+
         $baseurl = gestionformation_url('emargement_public.php', true);
+        $hasrowstosend = false;
 
         foreach ($inscriptions as $insctoken) {
             if (isset($existingemargements[$insctoken->id])) {
                 continue; // déjà émargé, pas besoin de son lien
             }
+            $hasrowstosend = true;
             $tokenvalue = $insctoken->getOrCreateToken($user);
             $selflink = $baseurl . '?seance=' . $seance->id . '&token=' . urlencode($tokenvalue);
-            print '<tr class="oddeven"><td>' . dol_escape_htmltag($insctoken->lastname) . '</td><td>' . dol_escape_htmltag($insctoken->firstname) . '</td>';
-            print '<td><input type="text" readonly value="' . dol_escape_htmltag($selflink) . '" class="minwidth400" onclick="this.select();"></td></tr>';
+            $qrdivid = 'qr_' . $insctoken->id;
+
+            print '<tr class="oddeven">';
+            print '<td class="center"><input type="checkbox" name="send[]" value="' . $insctoken->id . '"' . (empty($insctoken->email) ? ' disabled title="' . $langs->trans('NoEmail') . '"' : '') . '></td>';
+            print '<td>' . dol_escape_htmltag($insctoken->lastname) . '</td><td>' . dol_escape_htmltag($insctoken->firstname) . '</td>';
+            print '<td><input type="text" readonly value="' . dol_escape_htmltag($selflink) . '" class="minwidth300" onclick="this.select();"></td>';
+            print '<td><div id="' . $qrdivid . '" style="width:80px;height:80px;"></div></td>';
+            print '</tr>';
+
+            print '<script>
+            if (typeof QRCode !== "undefined") {
+                new QRCode(document.getElementById("' . $qrdivid . '"), {
+                    text: ' . json_encode($selflink) . ',
+                    width: 80, height: 80
+                });
+            }
+            </script>';
         }
-        print '</table></details>';
+        print '</table>';
+
+        if ($hasrowstosend) {
+            print '<div class="center"><br><input type="submit" class="button button-save" value="' . $langs->trans('SendSelectedLinks') . '"></div>';
+        }
+        print '</form>';
+        print '</details>';
     }
 }
 
