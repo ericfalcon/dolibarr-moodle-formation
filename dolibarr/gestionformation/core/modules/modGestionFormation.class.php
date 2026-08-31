@@ -71,6 +71,41 @@ class modGestionFormation extends DolibarrModules
         $this->rights[$r][3] = 0;
         $this->rights[$r][4] = 'admin_sync';
 
+        // Tâches Cron : calcul dynamique du chemin réel du module (portable,
+        // que l'installation soit directe ou sous custom/) — jamais de
+        // chemin en dur, cohérent avec le mécanisme utilisé partout
+        // ailleurs dans le module pour ne pas dépendre de l'emplacement
+        // d'installation (cf. inc/bootstrap.php).
+        $modulerootdir = dirname(dirname(__FILE__)); // .../gestionformation, depuis core/modules/
+        $modulerelativepath = str_replace(DOL_DOCUMENT_ROOT, '', $modulerootdir);
+
+        $this->cronjobs = [
+            [
+                'label'         => 'Gestion formation : synchronisation (tiers fermés, sessions expirées, inscriptions expirées)',
+                'jobtype'       => 'command',
+                'command'       => 'php ' . DOL_DOCUMENT_ROOT . $modulerelativepath . '/scripts/sync_check.php',
+                'parameters'    => '',
+                'comment'       => 'Détecte les tiers fermés (Company IOMAD à suspendre), archive les sessions expirées, suspend les inscriptions Moodle expirées.',
+                'frequency'     => 1,
+                'unitfrequency' => 86400, // quotidien
+                'status'        => 1,
+                'test'          => '$conf->gestionformation->enabled',
+                'priority'      => 50,
+            ],
+            [
+                'label'         => 'Gestion formation : envoi des rappels de séance',
+                'jobtype'       => 'command',
+                'command'       => 'php ' . DOL_DOCUMENT_ROOT . $modulerelativepath . '/scripts/send_reminders.php',
+                'parameters'    => '',
+                'comment'       => 'Envoie un email de rappel aux inscrits la veille d\'une séance, une seule fois par séance.',
+                'frequency'     => 1,
+                'unitfrequency' => 86400, // quotidien
+                'status'        => 1,
+                'test'          => '$conf->gestionformation->enabled',
+                'priority'      => 51,
+            ],
+        ];
+
         // Menus : entrée principale "Formations" (top menu) + sous-menu "Liste" et "Nouvelle formation".
         $this->menu = [];
         $r = 0;
