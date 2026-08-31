@@ -191,7 +191,7 @@ print '<div class="div-table-responsive">';
 print '<table class="liste centpercent">';
 print '<tr class="liste_titre">';
 print '<td>' . $langs->trans('ThirdParty') . '</td>';
-print '<td>Company IOMAD</td>';
+print '<td>' . $langs->trans('IomadCompany') . '</td>';
 print '<td class="right"></td>';
 print '</tr>';
 
