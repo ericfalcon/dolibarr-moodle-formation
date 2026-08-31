@@ -82,8 +82,10 @@ class modGestionFormation extends DolibarrModules
         $this->cronjobs = [
             [
                 'label'         => 'Gestion formation : synchronisation (tiers fermés, sessions expirées, inscriptions expirées)',
-                'jobtype'       => 'command',
-                'command'       => 'php ' . DOL_DOCUMENT_ROOT . $modulerelativepath . '/scripts/sync_check.php',
+                'jobtype'       => 'method',
+                'class'         => $modulerelativepath . '/class/cronjobs.class.php',
+                'objectname'    => 'FormationCronJobs',
+                'method'        => 'syncCheck',
                 'parameters'    => '',
                 'comment'       => 'Détecte les tiers fermés (Company IOMAD à suspendre), archive les sessions expirées, suspend les inscriptions Moodle expirées.',
                 'frequency'     => 1,
@@ -94,8 +96,10 @@ class modGestionFormation extends DolibarrModules
             ],
             [
                 'label'         => 'Gestion formation : envoi des rappels de séance',
-                'jobtype'       => 'command',
-                'command'       => 'php ' . DOL_DOCUMENT_ROOT . $modulerelativepath . '/scripts/send_reminders.php',
+                'jobtype'       => 'method',
+                'class'         => $modulerelativepath . '/class/cronjobs.class.php',
+                'objectname'    => 'FormationCronJobs',
+                'method'        => 'sendReminders',
                 'parameters'    => '',
                 'comment'       => 'Envoie un email de rappel aux inscrits la veille d\'une séance, une seule fois par séance.',
                 'frequency'     => 1,
