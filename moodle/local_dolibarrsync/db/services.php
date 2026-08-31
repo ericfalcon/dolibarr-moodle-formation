@@ -68,6 +68,13 @@ $functions = [
         'type'        => 'read',
         'ajax'        => false,
     ],
+    'local_dolibarrsync_update_company_status' => [
+        'classname'   => 'local_dolibarrsync\external\update_company_status',
+        'methodname'  => 'execute',
+        'description' => 'Suspend ou réactive une Company IOMAD (jamais de suppression réelle via cette fonction).',
+        'type'        => 'write',
+        'ajax'        => false,
+    ],
     'local_dolibarrsync_get_company_info' => [
         'classname'   => 'local_dolibarrsync\external\get_company_info',
         'methodname'  => 'execute',

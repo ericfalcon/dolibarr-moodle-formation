@@ -221,3 +221,14 @@ PredeclareStagiaire=Prédéclarer
 StagiairePredeclared=Stagiaire prédéclaré
 StagiaireRemoved=Stagiaire retiré
 Remove=Retirer
+
+SyncPending=Synchronisation à valider
+SyncPendingHelp=Tiers Dolibarr fermés détectés avec une Company IOMAD encore active (cron quotidien). Aucune action automatique côté Moodle — validez ou ignorez chaque cas.
+Suspend=Suspendre
+Reactivate=Réactiver
+Ignore=Ignorer
+ConfirmSuspend=Confirmer la suspension de cette Company IOMAD ? Action réversible via le bouton Réactiver.
+CompanySuspended=Company suspendue
+CompanyReactivated=Company réactivée
+DetectionIgnored=Détection ignorée, lien remis à actif
+NoPendingSync=Aucune synchronisation en attente de validation.

@@ -201,6 +201,19 @@ class MoodleApi
     }
 
     /**
+     * Appelle local_dolibarrsync_update_company_status : suspend ou
+     * réactive une Company IOMAD (réversible, jamais de suppression).
+     * @return array|false
+     */
+    public function updateCompanyStatus(int $companyid, bool $suspended)
+    {
+        return $this->call('local_dolibarrsync_update_company_status', [
+            'companyid' => $companyid,
+            'suspended' => $suspended,
+        ]);
+    }
+
+    /**
      * Effectue l'appel REST brut vers Moodle et décode la réponse JSON.
      *
      * @param string $function Nom de la fonction externe Moodle

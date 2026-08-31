@@ -171,6 +171,21 @@ class modGestionFormation extends DolibarrModules
         $this->menu[$r] = [
             'fk_menu'  => 'fk_mainmenu=gestionformation',
             'type'     => 'left',
+            'titre'    => 'SyncPending',
+            'mainmenu' => 'gestionformation',
+            'url'      => '/gestionformation/sync_pending.php',
+            'langs'    => 'gestionformation@gestionformation',
+            'position' => 112,
+            'enabled'  => '$conf->gestionformation->enabled && getDolGlobalInt("MOODLESYNC_HAS_IOMAD")',
+            'perms'    => '$user->hasRight("gestionformation", "admin_sync")',
+            'target'   => '',
+            'user'     => 2,
+        ];
+        $r++;
+
+        $this->menu[$r] = [
+            'fk_menu'  => 'fk_mainmenu=gestionformation',
+            'type'     => 'left',
             'titre'    => 'Setup',
             'mainmenu' => 'gestionformation',
             'url'      => '/gestionformation/admin/setup.php',
