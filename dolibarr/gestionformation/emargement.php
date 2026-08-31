@@ -107,6 +107,25 @@ if ($action == 'sendlinks' && $user->hasRight('gestionformation', 'creer') && $s
     exit;
 }
 
+// Suppression d'un émargement : action DISTINCTE et exceptionnelle
+// (droit admin_sync, plus élevé que la simple gestion courante), pour
+// permettre le nettoyage de données de test ou la correction d'une
+// erreur manifeste — jamais accessible par un simple décochage sur
+// l'écran d'émargement normal.
+if ($action == 'removeemargement' && $user->hasRight('gestionformation', 'admin_sync') && GETPOST('emargementid', 'int')) {
+    $emargementtodelete = new FormationEmargement($db);
+    if ($emargementtodelete->fetch(GETPOST('emargementid', 'int')) > 0) {
+        $result = $emargementtodelete->delete($user);
+        if ($result > 0) {
+            setEventMessages($langs->trans('EmargementDeleted'), null, 'warnings');
+        } else {
+            setEventMessages($emargementtodelete->error, $emargementtodelete->errors, 'errors');
+        }
+    }
+    header('Location: emargement.php?id=' . $seance->id);
+    exit;
+}
+
 // Enregistrement manuel (présentiel) : coche = présent = émargement créé
 // s'il n'existe pas déjà. Décoché = pas de trace créée (on ne supprime
 // jamais un émargement existant depuis cet écran — une correction
@@ -327,6 +346,9 @@ print '<td>' . $langs->trans('Lastname') . '</td>';
 print '<td>' . $langs->trans('Firstname') . '</td>';
 print '<td>' . $langs->trans('Methode') . '</td>';
 print '<td>' . ($seance->type_seance == 'distanciel_synchrone' ? $langs->trans('ConnectionTimeToday') : $langs->trans('DateHeureSignature')) . '</td>';
+if ($user->hasRight('gestionformation', 'admin_sync')) {
+    print '<td class="right"></td>';
+}
 print '</tr>';
 
 if (empty($inscriptions)) {
@@ -367,6 +389,14 @@ foreach ($inscriptions as $insc) {
         print dol_print_date($existing->date_heure_signature, 'dayhour');
     }
     print '</td>';
+
+    if ($user->hasRight('gestionformation', 'admin_sync')) {
+        print '<td class="right">';
+        if ($existing) {
+            print '<a class="button smallpaddingimp button-cancel" href="' . $_SERVER['PHP_SELF'] . '?id=' . $seance->id . '&action=removeemargement&emargementid=' . $existing->id . '&token=' . newToken() . '" onclick="return confirm(\'' . dol_escape_js($langs->trans('ConfirmDeleteEmargement')) . '\');">' . $langs->trans('Delete') . '</a>';
+        }
+        print '</td>';
+    }
 
     print '</tr>';
 }

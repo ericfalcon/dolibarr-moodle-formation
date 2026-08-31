@@ -256,3 +256,6 @@ ConfirmDeleteInscription=Confirmer la suppression de cette inscription ? Elle ne
 
 ReminderEmailSubject=Rappel — %s
 ReminderEmailBody=Bonjour %s,<br><br>Rappel : la formation "%s" a lieu demain, le %s (%s, %s).
+
+EmargementDeleted=Émargement supprimé (droit de nettoyage exceptionnel — action à réserver aux cas réels de correction ou de nettoyage de données de test)
+ConfirmDeleteEmargement=Confirmer la suppression de cet émargement ? C'est normalement une preuve de présence à conserver — à réserver au nettoyage de données de test ou à la correction d'une erreur manifeste.
