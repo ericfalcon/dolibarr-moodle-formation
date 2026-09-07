@@ -15,8 +15,11 @@ class modGestionFormation extends DolibarrModules
 
         $this->db = $db;
 
-        // Identifiant unique du module (à réserver sur wiki.dolibarr.org avant publication).
-        $this->numero = 500500;
+        // Identifiant unique du module — plage officielle réservée sur
+        // Dolistore (193063-193082, 20 numéros). Déjà utilisés :
+        // 193063 (attestationsap), 193064 (attestationsap_cesu),
+        // 193065 (attestationsapmulti). Celui-ci est le suivant disponible.
+        $this->numero = 193066;
 
         $this->rights_class = 'gestionformation';
         $this->family = 'hr'; // formation / ressources humaines
