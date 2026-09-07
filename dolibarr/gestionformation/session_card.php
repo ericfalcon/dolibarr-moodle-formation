@@ -400,7 +400,10 @@ foreach ($inscriptions as $insc) {
     print '<td>' . dol_escape_htmltag($insc->email) . '</td>';
     print '<td>' . $langs->trans('Statut' . ucfirst($insc->statut)) . '</td>';
     print '<td class="right">' . ($insc->fk_moodle_userid ? 'userid=' . (int) $insc->fk_moodle_userid : '<span class="opacitymedium">—</span>') . '</td>';
-    print '<td class="right"><a class="button smallpaddingimp button-cancel" href="' . $_SERVER['PHP_SELF'] . '?id=' . $session->id . '&action=deleteinscription&iid=' . $insc->id . '&token=' . newToken() . '" onclick="return confirm(\'' . dol_escape_js($langs->trans('ConfirmDeleteInscription')) . '\');">' . $langs->trans('Delete') . '</a></td>';
+    print '<td class="right">';
+    print '<a class="button smallpaddingimp" href="attestation.php?type=entree&iid=' . $insc->id . '" target="_blank">' . $langs->trans('AttestationEntree') . '</a> ';
+    print '<a class="button smallpaddingimp" href="attestation.php?type=fin&iid=' . $insc->id . '" target="_blank">' . $langs->trans('AttestationFin') . '</a> ';
+    print '<a class="button smallpaddingimp button-cancel" href="' . $_SERVER['PHP_SELF'] . '?id=' . $session->id . '&action=deleteinscription&iid=' . $insc->id . '&token=' . newToken() . '" onclick="return confirm(\'' . dol_escape_js($langs->trans('ConfirmDeleteInscription')) . '\');">' . $langs->trans('Delete') . '</a></td>';
     print '</tr>';
 }
 

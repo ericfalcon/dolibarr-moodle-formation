@@ -259,3 +259,14 @@ ReminderEmailBody=Bonjour %s,<br><br>Rappel : la formation "%s" a lieu demain, l
 
 EmargementDeleted=Émargement supprimé (droit de nettoyage exceptionnel — action à réserver aux cas réels de correction ou de nettoyage de données de test)
 ConfirmDeleteEmargement=Confirmer la suppression de cet émargement ? C'est normalement une preuve de présence à conserver — à réserver au nettoyage de données de test ou à la correction d'une erreur manifeste.
+
+AttestationEntree=Attestation d'entrée
+AttestationFin=Attestation de fin
+AttestationEntreeTitle=ATTESTATION D'ENTRÉE EN FORMATION
+AttestationFinTitle=ATTESTATION DE FIN DE FORMATION
+AttestationIntro=Je soussigné(e), représentant de %s, atteste ce qui suit :
+AttestationEntreeCorps=%s est entré(e) en formation "%s" le %s, en modalité %s.
+AttestationFinCorps=%s a suivi la formation "%s" du %s au %s, en modalité %s.
+AttestationAssiduite=Présence constatée sur %s séance(s) sur %s.
+AttestationDoneAt=Fait le %s
+AttestationSignature=Signature
