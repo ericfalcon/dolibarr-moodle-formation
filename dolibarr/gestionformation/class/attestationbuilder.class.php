@@ -6,6 +6,16 @@
  * (FormationCronJobs::sendAttestations(), génération automatique).
  * Factorisé ici pour ne jamais dupliquer la mise en forme entre les
  * deux usages.
+ *
+ * Deux pièges classiques de génération PDF Dolibarr évités ici :
+ *  - $langs->trans() encode automatiquement les accents en entités
+ *    HTML (pensé pour un affichage web) ; transnoentitiesnoconv()
+ *    retourne le texte brut attendu par TCPDF (bug constaté le 07/09 :
+ *    "&eacute;" affiché littéralement dans le PDF).
+ *  - convToOutputCharset() sur chaque texte avant Cell()/MultiCell(),
+ *    convention standard des générateurs PDF du cœur Dolibarr
+ *    (factures, devis) pour garantir un rendu correct des accents
+ *    quel que soit le jeu de caractères de sortie configuré.
  */
 
 require_once DOL_DOCUMENT_ROOT . '/core/lib/pdf.lib.php';
@@ -48,22 +58,22 @@ class AttestationBuilder
         $today = dol_print_date(dol_now(), 'day');
 
         $pdf->SetFont('', 'B', 16);
-        $pdf->Cell(0, 15, $langs->trans($type == 'entree' ? 'AttestationEntreeTitle' : 'AttestationFinTitle'), 0, 1, 'C');
+        $pdf->Cell(0, 15, $langs->convToOutputCharset($langs->transnoentitiesnoconv($type == 'entree' ? 'AttestationEntreeTitle' : 'AttestationFinTitle')), 0, 1, 'C');
         $pdf->Ln(10);
 
         $pdf->SetFont('', '', 11);
 
         $fullname = trim($inscription->firstname . ' ' . $inscription->lastname);
-        $modalitelabel = $langs->trans('Modalite' . ucfirst($formation->modalite));
+        $modalitelabel = $langs->transnoentitiesnoconv('Modalite' . ucfirst($formation->modalite));
         $datedebut = $session->date_debut_globale ? dol_print_date($session->date_debut_globale, 'day') : '';
         $datefin = $session->date_fin_globale ? dol_print_date($session->date_fin_globale, 'day') : '';
 
-        $intro = $langs->trans('AttestationIntro', dol_escape_htmltag($orgname));
-        $pdf->MultiCell(0, 8, $intro, 0, 'L');
+        $intro = $langs->transnoentitiesnoconv('AttestationIntro', $orgname);
+        $pdf->MultiCell(0, 8, $langs->convToOutputCharset($intro), 0, 'L');
         $pdf->Ln(4);
 
         if ($type == 'entree') {
-            $corps = $langs->trans('AttestationEntreeCorps',
+            $corps = $langs->transnoentitiesnoconv('AttestationEntreeCorps',
                 $fullname,
                 $formation->label,
                 $datedebut,
@@ -72,9 +82,9 @@ class AttestationBuilder
         } else {
             $assiduite = '';
             if ($nbseancestotal > 0) {
-                $assiduite = ' ' . $langs->trans('AttestationAssiduite', $nbseancesemargees, $nbseancestotal);
+                $assiduite = ' ' . $langs->transnoentitiesnoconv('AttestationAssiduite', $nbseancesemargees, $nbseancestotal);
             }
-            $corps = $langs->trans('AttestationFinCorps',
+            $corps = $langs->transnoentitiesnoconv('AttestationFinCorps',
                 $fullname,
                 $formation->label,
                 $datedebut,
@@ -83,12 +93,12 @@ class AttestationBuilder
             ) . $assiduite;
         }
 
-        $pdf->MultiCell(0, 8, $corps, 0, 'L');
+        $pdf->MultiCell(0, 8, $langs->convToOutputCharset($corps), 0, 'L');
         $pdf->Ln(20);
 
-        $pdf->Cell(0, 8, $langs->trans('AttestationDoneAt', $today), 0, 1, 'R');
+        $pdf->Cell(0, 8, $langs->convToOutputCharset($langs->transnoentitiesnoconv('AttestationDoneAt', $today)), 0, 1, 'R');
         $pdf->Ln(15);
-        $pdf->Cell(0, 8, $langs->trans('AttestationSignature'), 0, 1, 'R');
+        $pdf->Cell(0, 8, $langs->convToOutputCharset($langs->transnoentitiesnoconv('AttestationSignature')), 0, 1, 'R');
 
         return $pdf;
     }
