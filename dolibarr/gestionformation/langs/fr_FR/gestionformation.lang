@@ -270,3 +270,7 @@ AttestationFinCorps=%s a suivi la formation "%s" du %s au %s, en modalité %s.
 AttestationAssiduite=Présence constatée sur %s séance(s) sur %s.
 AttestationDoneAt=Fait le %s
 AttestationSignature=Signature
+
+AttestationEntreeEmailSubject=Attestation d'entrée en formation — %s
+AttestationFinEmailSubject=Attestation de fin de formation — %s
+AttestationEmailBody=Bonjour %s,<br><br>Veuillez trouver ci-joint votre attestation concernant la formation "%s".

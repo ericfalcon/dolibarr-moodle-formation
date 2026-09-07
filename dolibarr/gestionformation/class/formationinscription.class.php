@@ -63,6 +63,14 @@ class FormationInscription extends CommonObject
             'type' => 'integer', 'label' => 'MoodleEnrolmentId', 'enabled' => 1,
             'visible' => 0, 'notnull' => 0, 'position' => 80,
         ],
+        'attestation_entree_envoyee' => [
+            'type' => 'integer', 'label' => 'AttestationEntreeEnvoyee', 'enabled' => 1,
+            'visible' => 0, 'notnull' => 0, 'default' => 0, 'position' => 85,
+        ],
+        'attestation_fin_envoyee' => [
+            'type' => 'integer', 'label' => 'AttestationFinEnvoyee', 'enabled' => 1,
+            'visible' => 0, 'notnull' => 0, 'default' => 0, 'position' => 86,
+        ],
         'token' => [
             'type' => 'varchar(64)', 'label' => 'Token', 'enabled' => 1,
             'visible' => 0, 'notnull' => 0, 'index' => 1, 'position' => 90,
@@ -92,6 +100,8 @@ class FormationInscription extends CommonObject
     public $statut;
     public $fk_moodle_userid;
     public $fk_moodle_enrolment_id;
+    public $attestation_entree_envoyee;
+    public $attestation_fin_envoyee;
     public $token;
     public $date_creation;
     public $tms;

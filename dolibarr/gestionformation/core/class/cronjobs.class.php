@@ -233,4 +233,115 @@ class FormationCronJobs
             return 0;
         }
     }
+
+    /**
+     * Envoie automatiquement l'attestation d'entrée dès que la date de
+     * début de session est atteinte, et l'attestation de fin dès que
+     * la date de fin est atteinte — une seule fois par inscription et
+     * par type (jamais renvoyée), sans jamais empêcher la génération
+     * manuelle à la demande (boutons sur la fiche session, toujours
+     * disponibles indépendamment de cette automatisation).
+     * @return int 0 en cas de succès (convention Dolibarr)
+     */
+    public function sendAttestations()
+    {
+        global $db, $user, $conf, $langs, $mysoc;
+
+        try {
+            dol_include_once('/gestionformation/class/formationsession.class.php');
+            dol_include_once('/gestionformation/class/formation.class.php');
+            dol_include_once('/gestionformation/class/formationinscription.class.php');
+            dol_include_once('/gestionformation/class/formationsynclog.class.php');
+            dol_include_once('/gestionformation/class/attestationbuilder.class.php');
+
+            if (empty($user->id)) {
+                $user->id = 0;
+            }
+            $langs->loadLangs(['gestionformation@gestionformation']);
+
+            $now = dol_now();
+            $nbentreeenvoyees = 0;
+            $nbfinenvoyees = 0;
+            $nbechecs = 0;
+
+            foreach (['entree' => 'date_debut_globale', 'fin' => 'date_fin_globale'] as $type => $datefield) {
+                $flagcolumn = ($type == 'entree') ? 'attestation_entree_envoyee' : 'attestation_fin_envoyee';
+
+                $sql = 'SELECT i.rowid FROM ' . MAIN_DB_PREFIX . 'formation_inscription i';
+                $sql .= ' INNER JOIN ' . MAIN_DB_PREFIX . 'formation_session s ON s.rowid = i.fk_session';
+                $sql .= " WHERE i.statut != 'abandon'";
+                $sql .= ' AND (i.' . $flagcolumn . ' IS NULL OR i.' . $flagcolumn . ' = 0)';
+                $sql .= ' AND s.' . $datefield . ' IS NOT NULL AND s.' . $datefield . ' <= ' . (int) $now;
+                $sql .= ' AND i.entity IN (' . getEntity('formation_inscription') . ')';
+
+                $resql = $db->query($sql);
+                if (!$resql) {
+                    continue;
+                }
+
+                while ($obj = $db->fetch_object($resql)) {
+                    $inscription = new FormationInscription($db);
+                    if ($inscription->fetch($obj->rowid) <= 0 || empty($inscription->email)) {
+                        continue;
+                    }
+
+                    $session = new FormationSession($db);
+                    $session->fetch($inscription->fk_session);
+
+                    $formation = new Formation($db);
+                    $formation->fetch($session->fk_formation);
+
+                    $tmpfile = tempnam(sys_get_temp_dir(), 'attestation_') . '.pdf';
+
+                    try {
+                        $pdf = AttestationBuilder::build($db, $langs, $mysoc, $conf, $inscription, $session, $formation, $type);
+                        $pdf->Output($tmpfile, 'F');
+
+                        $subject = $langs->trans($type == 'entree' ? 'AttestationEntreeEmailSubject' : 'AttestationFinEmailSubject', $formation->label);
+                        $body = $langs->trans('AttestationEmailBody', dol_escape_htmltag($inscription->firstname), dol_escape_htmltag($formation->label));
+
+                        $mail = new CMailFile(
+                            $subject,
+                            $inscription->email,
+                            getDolGlobalString('MAIN_MAIL_EMAIL_FROM'),
+                            $body,
+                            [$tmpfile],
+                            ['application/pdf'],
+                            [($type == 'entree' ? 'attestation_entree.pdf' : 'attestation_fin.pdf')],
+                            '', '', 0, 1
+                        );
+
+                        if ($mail->sendfile()) {
+                            $inscription->$flagcolumn = 1;
+                            $inscription->update($user);
+                            if ($type == 'entree') {
+                                $nbentreeenvoyees++;
+                            } else {
+                                $nbfinenvoyees++;
+                            }
+                        } else {
+                            $nbechecs++;
+                            dol_syslog('gestionformation sendAttestations: échec envoi (' . $type . ') à ' . $inscription->email . ' — ' . $mail->error, LOG_WARNING);
+                        }
+                    } finally {
+                        if (file_exists($tmpfile)) {
+                            unlink($tmpfile);
+                        }
+                    }
+                }
+            }
+
+            $log = new FormationSyncLog($db);
+            $log->type_action = 'send_attestations';
+            $log->resultat = $nbentreeenvoyees . ' attestation(s) d\'entrée, ' . $nbfinenvoyees . ' attestation(s) de fin, ' . $nbechecs . ' échec(s).';
+            $log->create($user);
+
+            dol_syslog('gestionformation sendAttestations: ' . $log->resultat);
+
+            return 0;
+        } catch (\Throwable $e) {
+            dol_syslog('gestionformation sendAttestations: exception ' . $e->getMessage(), LOG_ERR);
+            return 0;
+        }
+    }
 }

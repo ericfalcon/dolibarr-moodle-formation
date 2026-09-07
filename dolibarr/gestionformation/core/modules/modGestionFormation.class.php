@@ -27,7 +27,7 @@ class modGestionFormation extends DolibarrModules
         $this->descriptionlong = "Catalogue de formations, sessions, séances, inscriptions, émargement présentiel et synchronisation avec Moodle ou IOMAD pour la partie e-learning.";
 
         $this->editor_name = 'Eric Falcon';
-        $this->editor_url = 'https://passionanimation.fr';
+        $this->editor_url = 'https://ericfalcon.fr';
 
         $this->version = '0.1.0';
         $this->const_name = 'MAIN_MODULE_' . strtoupper($this->name);
@@ -107,6 +107,20 @@ class modGestionFormation extends DolibarrModules
                 'status'        => 1,
                 'test'          => '$conf->gestionformation->enabled',
                 'priority'      => 51,
+            ],
+            [
+                'label'         => 'Gestion formation : envoi automatique des attestations',
+                'jobtype'       => 'method',
+                'class'         => $modulerelativepath . '/class/cronjobs.class.php',
+                'objectname'    => 'FormationCronJobs',
+                'method'        => 'sendAttestations',
+                'parameters'    => '',
+                'comment'       => 'Envoie l\'attestation d\'entrée à la date de début de session et l\'attestation de fin à la date de fin, une seule fois par inscription — la génération manuelle depuis la fiche session reste toujours disponible en parallèle.',
+                'frequency'     => 1,
+                'unitfrequency' => 86400, // quotidien
+                'status'        => 1,
+                'test'          => '$conf->gestionformation->enabled',
+                'priority'      => 52,
             ],
         ];
 
