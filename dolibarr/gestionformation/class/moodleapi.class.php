@@ -225,6 +225,20 @@ class MoodleApi
     }
 
     /**
+     * Appelle local_dolibarrsync_get_course_competency_result : résultat
+     * agrégé des compétences Moodle pour un utilisateur sur un cours,
+     * si utilisées et complètes (false trouvé sinon — jamais deviné).
+     * @return array|false
+     */
+    public function getCourseCompetencyResult(int $courseid, string $email)
+    {
+        return $this->call('local_dolibarrsync_get_course_competency_result', [
+            'courseid'  => $courseid,
+            'useremail' => $email,
+        ]);
+    }
+
+    /**
      * Effectue l'appel REST brut vers Moodle et décode la réponse JSON.
      *
      * @param string $function Nom de la fonction externe Moodle

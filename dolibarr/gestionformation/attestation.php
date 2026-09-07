@@ -46,16 +46,37 @@ $formation = new Formation($db);
 $formation->fetch($session->fk_formation);
 
 // Attestation de fin sans résultat d'évaluation fourni : étape de
-// confirmation obligatoire, jamais de valeur par défaut inventée.
+// confirmation obligatoire, jamais de valeur par défaut inventée. Si
+// Moodle a une évaluation de compétences complète pour ce cours et cet
+// utilisateur, elle est proposée en suggestion pré-sélectionnée — mais
+// la confirmation humaine reste toujours requise, jamais sautée.
 if ($type == 'fin' && empty($resultat)) {
+    $suggestion = null;
+    if ($formation->hasElearningComponent() && !empty($formation->fk_moodle_course) && !empty($inscription->email)) {
+        dol_include_once('/gestionformation/class/moodleapi.class.php');
+        $moodleapi = new MoodleApi($db);
+        $competencyresult = $moodleapi->getCourseCompetencyResult($formation->fk_moodle_course, $inscription->email);
+        if ($competencyresult !== false && !empty($competencyresult['found'])) {
+            $suggestion = $competencyresult['resultat'];
+        }
+    }
+
     llxHeader('', $langs->trans('AttestationFin'));
     print load_fiche_titre($langs->trans('AttestationResultatQuestion'), '', 'generic');
     print '<p class="opacitymedium">' . $langs->trans('AttestationResultatHelp') . '</p>';
 
+    if ($suggestion) {
+        print '<p><strong>' . $langs->trans('AttestationSuggestionMoodle', $langs->trans('AttestationResultat' . ucfirst($suggestion))) . '</strong></p>';
+    }
+
     print '<div class="center">';
     foreach (['atteints', 'partiels', 'non_atteints'] as $choice) {
-        print '<a class="button" style="margin: 5px;" href="attestation.php?type=fin&iid=' . $iid . '&resultat=' . $choice . '">';
+        $highlight = ($choice === $suggestion) ? ' button-save' : '';
+        print '<a class="button' . $highlight . '" style="margin: 5px;" href="attestation.php?type=fin&iid=' . $iid . '&resultat=' . $choice . '">';
         print $langs->trans('AttestationResultat' . ucfirst($choice));
+        if ($choice === $suggestion) {
+            print ' (' . $langs->trans('Suggested') . ')';
+        }
         print '</a>';
     }
     print '</div>';

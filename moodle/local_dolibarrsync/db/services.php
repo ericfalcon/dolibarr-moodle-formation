@@ -82,6 +82,13 @@ $functions = [
         'type'        => 'write',
         'ajax'        => false,
     ],
+    'local_dolibarrsync_get_course_competency_result' => [
+        'classname'   => 'local_dolibarrsync\external\get_course_competency_result',
+        'methodname'  => 'execute',
+        'description' => 'Résultat agrégé des compétences Moodle (échelle des acquis) pour un utilisateur sur un cours, si utilisées et complètes.',
+        'type'        => 'read',
+        'ajax'        => false,
+    ],
     'local_dolibarrsync_get_company_info' => [
         'classname'   => 'local_dolibarrsync\external\get_company_info',
         'methodname'  => 'execute',

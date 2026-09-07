@@ -284,7 +284,9 @@ AttestationDoneAt=Fait le %s
 AttestationSignature=Signature
 
 AttestationResultatQuestion=Résultat de l'évaluation des acquis
-AttestationResultatHelp=À choisir avant génération — obligatoire pour une attestation de fin conforme (art. L.6353-1 du Code du travail). Jamais déduit automatiquement : ce choix engage la personne qui édite le document.
+AttestationResultatHelp=À choisir avant génération — obligatoire pour une attestation de fin conforme (art. L.6353-1 du Code du travail). Jamais déduit automatiquement sans donnée réelle : ce choix engage la personne qui édite le document.
+AttestationSuggestionMoodle=Suggestion d'après les compétences évaluées dans Moodle : %s
+Suggested=suggéré
 AttestationResultatAtteints=Objectifs atteints
 AttestationResultatPartiels=Objectifs partiellement atteints
 AttestationResultatNon_atteints=Objectifs non atteints

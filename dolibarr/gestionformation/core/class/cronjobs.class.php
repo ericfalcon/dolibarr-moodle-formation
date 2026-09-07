@@ -332,9 +332,88 @@ class FormationCronJobs
                 }
             }
 
+            // Attestation de fin : automatisable UNIQUEMENT si Moodle
+            // fournit un résultat de compétences complet et réel pour
+            // ce cours (donnée déjà évaluée par un humain dans Moodle,
+            // pas une supposition de notre part). Sans cette donnée,
+            // aucun envoi automatique — reste manuel via la fiche
+            // session, avec confirmation humaine obligatoire.
+            $nbfinenvoyees = 0;
+            dol_include_once('/gestionformation/class/moodleapi.class.php');
+
+            $sql = 'SELECT i.rowid FROM ' . MAIN_DB_PREFIX . 'formation_inscription i';
+            $sql .= ' INNER JOIN ' . MAIN_DB_PREFIX . 'formation_session s ON s.rowid = i.fk_session';
+            $sql .= " WHERE i.statut != 'abandon'";
+            $sql .= ' AND (i.attestation_fin_envoyee IS NULL OR i.attestation_fin_envoyee = 0)';
+            $sql .= ' AND s.date_fin_globale IS NOT NULL AND s.date_fin_globale <= ' . (int) $now;
+            $sql .= ' AND i.fk_moodle_userid IS NOT NULL'; // formation e-learning uniquement
+            $sql .= ' AND i.entity IN (' . getEntity('formation_inscription') . ')';
+
+            $resql = $db->query($sql);
+            if ($resql) {
+                $moodleapi = new MoodleApi($db);
+
+                while ($obj = $db->fetch_object($resql)) {
+                    $inscription = new FormationInscription($db);
+                    if ($inscription->fetch($obj->rowid) <= 0 || empty($inscription->email)) {
+                        continue;
+                    }
+
+                    $session = new FormationSession($db);
+                    $session->fetch($inscription->fk_session);
+
+                    $formation = new Formation($db);
+                    $formation->fetch($session->fk_formation);
+
+                    if (empty($formation->fk_moodle_course)) {
+                        continue;
+                    }
+
+                    $competencyresult = $moodleapi->getCourseCompetencyResult($formation->fk_moodle_course, $inscription->email);
+                    if ($competencyresult === false || empty($competencyresult['found'])) {
+                        continue; // pas de donnée fiable : on laisse au manuel
+                    }
+                    $resultatevaluation = $competencyresult['resultat'];
+
+                    $tmpfile = tempnam(sys_get_temp_dir(), 'attestation_') . '.pdf';
+
+                    try {
+                        $pdf = AttestationBuilder::build($db, $langs, $mysoc, $conf, $inscription, $session, $formation, 'fin', $resultatevaluation);
+                        $pdf->Output($tmpfile, 'F');
+
+                        $subject = $langs->trans('AttestationFinEmailSubject', $formation->label);
+                        $body = $langs->trans('AttestationEmailBody', dol_escape_htmltag($inscription->firstname), dol_escape_htmltag($formation->label));
+
+                        $mail = new CMailFile(
+                            $subject,
+                            $inscription->email,
+                            getDolGlobalString('MAIN_MAIL_EMAIL_FROM'),
+                            $body,
+                            [$tmpfile],
+                            ['application/pdf'],
+                            ['attestation_fin.pdf'],
+                            '', '', 0, 1
+                        );
+
+                        if ($mail->sendfile()) {
+                            $inscription->attestation_fin_envoyee = 1;
+                            $inscription->update($user);
+                            $nbfinenvoyees++;
+                        } else {
+                            $nbechecs++;
+                            dol_syslog('gestionformation sendAttestations: échec envoi (fin) à ' . $inscription->email . ' — ' . $mail->error, LOG_WARNING);
+                        }
+                    } finally {
+                        if (file_exists($tmpfile)) {
+                            unlink($tmpfile);
+                        }
+                    }
+                }
+            }
+
             $log = new FormationSyncLog($db);
             $log->type_action = 'send_attestations';
-            $log->resultat = $nbentreeenvoyees . ' attestation(s) d\'entrée envoyée(s), ' . $nbechecs . ' échec(s). (Attestation de fin : uniquement manuelle, jamais automatisée — nécessite un résultat d\'évaluation choisi par un humain.)';
+            $log->resultat = $nbentreeenvoyees . ' attestation(s) d\'entrée envoyée(s), ' . $nbfinenvoyees . ' attestation(s) de fin envoyée(s) (via compétences Moodle complètes), ' . $nbechecs . ' échec(s).';
             $log->create($user);
 
             dol_syslog('gestionformation sendAttestations: ' . $log->resultat);
