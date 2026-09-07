@@ -26,9 +26,11 @@ $action = GETPOST('action', 'aZ09');
 if ($action == 'update') {
     $url = GETPOST('MOODLESYNC_URL', 'alpha');
     $token = GETPOST('MOODLESYNC_TOKEN', 'alpha');
+    $nda = GETPOST('MOODLESYNC_NDA', 'alpha');
 
     dolibarr_set_const($db, 'MOODLESYNC_URL', $url, 'chaine', 0, '', $conf->entity);
     dolibarr_set_const($db, 'MOODLESYNC_TOKEN', $token, 'chaine', 0, '', $conf->entity);
+    dolibarr_set_const($db, 'MOODLESYNC_NDA', $nda, 'chaine', 0, '', $conf->entity);
 
     setEventMessages($langs->trans('SetupSaved'), null);
     header('Location: setup.php');
@@ -77,6 +79,10 @@ print '</td></tr>';
 
 print '<tr class="oddeven"><td>' . $langs->trans('MoodleToken') . '</td><td>';
 print '<input type="password" name="MOODLESYNC_TOKEN" class="minwidth400" value="' . dol_escape_htmltag(getDolGlobalString('MOODLESYNC_TOKEN')) . '" autocomplete="new-password">';
+print '</td></tr>';
+
+print '<tr class="oddeven"><td>' . $langs->trans('NdaLabel') . ' <span class="opacitymedium">(' . $langs->trans('UsedForAttestations') . ')</span></td><td>';
+print '<input type="text" name="MOODLESYNC_NDA" class="minwidth200" value="' . dol_escape_htmltag(getDolGlobalString('MOODLESYNC_NDA')) . '" placeholder="11 75 XXXXX 75">';
 print '</td></tr>';
 
 print '</table>';

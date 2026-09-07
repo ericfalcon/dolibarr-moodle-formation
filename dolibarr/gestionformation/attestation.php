@@ -1,12 +1,12 @@
 <?php
 /**
- * Génère une attestation (entrée ou fin de formation) au format PDF
- * pour une inscription donnée, et la propose au téléchargement direct.
+ * Génère une attestation (entrée ou fin de formation) au format PDF.
  *
- * La construction du PDF est factorisée dans class/attestationbuilder.class.php,
- * partagée avec la génération automatique (FormationCronJobs::sendAttestations()).
- * Ce fichier reste un simple point d'entrée "téléchargement manuel à la demande" —
- * toujours disponible, indépendamment de ce que l'automatisation a déjà envoyé.
+ * Pour l'attestation de fin, une étape de confirmation demande le
+ * résultat de l'évaluation des acquis AVANT toute génération — jamais
+ * déduit automatiquement (cf. AttestationBuilder pour le raisonnement
+ * complet). L'attestation d'entrée se génère directement, sans cette
+ * étape (rien à évaluer à ce stade).
  */
 
 $gf_dir = __DIR__;
@@ -28,6 +28,7 @@ if (!$user->hasRight('gestionformation', 'lire')) {
 
 $type = GETPOST('type', 'aZ09'); // 'entree' ou 'fin'
 $iid = GETPOST('iid', 'int');
+$resultat = GETPOST('resultat', 'aZ09');
 
 if (!in_array($type, ['entree', 'fin'], true) || empty($iid)) {
     accessforbidden();
@@ -44,7 +45,27 @@ $session->fetch($inscription->fk_session);
 $formation = new Formation($db);
 $formation->fetch($session->fk_formation);
 
-$pdf = AttestationBuilder::build($db, $langs, $mysoc, $conf, $inscription, $session, $formation, $type);
+// Attestation de fin sans résultat d'évaluation fourni : étape de
+// confirmation obligatoire, jamais de valeur par défaut inventée.
+if ($type == 'fin' && empty($resultat)) {
+    llxHeader('', $langs->trans('AttestationFin'));
+    print load_fiche_titre($langs->trans('AttestationResultatQuestion'), '', 'generic');
+    print '<p class="opacitymedium">' . $langs->trans('AttestationResultatHelp') . '</p>';
+
+    print '<div class="center">';
+    foreach (['atteints', 'partiels', 'non_atteints'] as $choice) {
+        print '<a class="button" style="margin: 5px;" href="attestation.php?type=fin&iid=' . $iid . '&resultat=' . $choice . '">';
+        print $langs->trans('AttestationResultat' . ucfirst($choice));
+        print '</a>';
+    }
+    print '</div>';
+
+    llxFooter();
+    $db->close();
+    exit;
+}
+
+$pdf = AttestationBuilder::build($db, $langs, $mysoc, $conf, $inscription, $session, $formation, $type, $resultat);
 
 $fullname = trim($inscription->firstname . ' ' . $inscription->lastname);
 $filename = ($type == 'entree' ? 'attestation_entree_' : 'attestation_fin_') . dol_sanitizeFileName($fullname) . '.pdf';

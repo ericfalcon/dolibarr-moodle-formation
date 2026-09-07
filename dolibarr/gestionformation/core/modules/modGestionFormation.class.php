@@ -118,7 +118,7 @@ class modGestionFormation extends DolibarrModules
                 'objectname'    => 'FormationCronJobs',
                 'method'        => 'sendAttestations',
                 'parameters'    => '',
-                'comment'       => 'Envoie l\'attestation d\'entrée à la date de début de session et l\'attestation de fin à la date de fin, une seule fois par inscription — la génération manuelle depuis la fiche session reste toujours disponible en parallèle.',
+                'comment'       => 'Envoie l\'attestation d\'entrée à la date de début de session, une seule fois par inscription. L\'attestation de fin reste uniquement manuelle (nécessite un résultat d\'évaluation des acquis choisi par un humain) — jamais générée ni envoyée automatiquement.',
                 'frequency'     => 1,
                 'unitfrequency' => 86400, // quotidien
                 'status'        => 1,

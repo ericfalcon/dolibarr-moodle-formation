@@ -261,11 +261,16 @@ class FormationCronJobs
 
             $now = dol_now();
             $nbentreeenvoyees = 0;
-            $nbfinenvoyees = 0;
             $nbechecs = 0;
 
-            foreach (['entree' => 'date_debut_globale', 'fin' => 'date_fin_globale'] as $type => $datefield) {
-                $flagcolumn = ($type == 'entree') ? 'attestation_entree_envoyee' : 'attestation_fin_envoyee';
+            // Seule l'attestation d'entrée est automatisable : purement
+            // factuelle, rien à évaluer. L'attestation de fin nécessite
+            // un résultat d'évaluation des acquis choisi par un humain
+            // (cf. AttestationBuilder) — jamais générée ni envoyée
+            // automatiquement, uniquement via le bouton manuel sur la
+            // fiche session.
+            foreach (['entree' => 'date_debut_globale'] as $type => $datefield) {
+                $flagcolumn = 'attestation_entree_envoyee';
 
                 $sql = 'SELECT i.rowid FROM ' . MAIN_DB_PREFIX . 'formation_inscription i';
                 $sql .= ' INNER JOIN ' . MAIN_DB_PREFIX . 'formation_session s ON s.rowid = i.fk_session';
@@ -297,7 +302,7 @@ class FormationCronJobs
                         $pdf = AttestationBuilder::build($db, $langs, $mysoc, $conf, $inscription, $session, $formation, $type);
                         $pdf->Output($tmpfile, 'F');
 
-                        $subject = $langs->trans($type == 'entree' ? 'AttestationEntreeEmailSubject' : 'AttestationFinEmailSubject', $formation->label);
+                        $subject = $langs->trans('AttestationEntreeEmailSubject', $formation->label);
                         $body = $langs->trans('AttestationEmailBody', dol_escape_htmltag($inscription->firstname), dol_escape_htmltag($formation->label));
 
                         $mail = new CMailFile(
@@ -307,18 +312,14 @@ class FormationCronJobs
                             $body,
                             [$tmpfile],
                             ['application/pdf'],
-                            [($type == 'entree' ? 'attestation_entree.pdf' : 'attestation_fin.pdf')],
+                            ['attestation_entree.pdf'],
                             '', '', 0, 1
                         );
 
                         if ($mail->sendfile()) {
                             $inscription->$flagcolumn = 1;
                             $inscription->update($user);
-                            if ($type == 'entree') {
-                                $nbentreeenvoyees++;
-                            } else {
-                                $nbfinenvoyees++;
-                            }
+                            $nbentreeenvoyees++;
                         } else {
                             $nbechecs++;
                             dol_syslog('gestionformation sendAttestations: échec envoi (' . $type . ') à ' . $inscription->email . ' — ' . $mail->error, LOG_WARNING);
@@ -333,7 +334,7 @@ class FormationCronJobs
 
             $log = new FormationSyncLog($db);
             $log->type_action = 'send_attestations';
-            $log->resultat = $nbentreeenvoyees . ' attestation(s) d\'entrée, ' . $nbfinenvoyees . ' attestation(s) de fin, ' . $nbechecs . ' échec(s).';
+            $log->resultat = $nbentreeenvoyees . ' attestation(s) d\'entrée envoyée(s), ' . $nbechecs . ' échec(s). (Attestation de fin : uniquement manuelle, jamais automatisée — nécessite un résultat d\'évaluation choisi par un humain.)';
             $log->create($user);
 
             dol_syslog('gestionformation sendAttestations: ' . $log->resultat);

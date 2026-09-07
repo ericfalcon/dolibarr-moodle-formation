@@ -265,12 +265,33 @@ AttestationFin=Attestation de fin
 AttestationEntreeTitle=ATTESTATION D'ENTRÉE EN FORMATION
 AttestationFinTitle=ATTESTATION DE FIN DE FORMATION
 AttestationIntro=Je soussigné(e), représentant de %s, atteste ce qui suit :
-AttestationEntreeCorps=%s est entré(e) en formation "%s" le %s, en modalité %s.
-AttestationFinCorps=%s a suivi la formation "%s" du %s au %s, en modalité %s.
-AttestationAssiduite=Présence constatée sur %s séance(s) sur %s.
+AttestationSiret=SIRET : %s
+AttestationNda=Numéro de déclaration d'activité : %s
+AttestationStagiaire=Stagiaire : %s
+AttestationIntitule=Intitulé de l'action de formation : %s
+AttestationNature=Nature de l'action : action de formation
+AttestationObjectifs=Objectifs pédagogiques : %s
+AttestationDuree=Durée : %s
+AttestationDateEntree=Date d'entrée en formation : %s
+AttestationDatesFin=Dates de réalisation : du %s au %s
+AttestationModaliteLigne=Modalité : %s
+AttestationLieuLigne=Lieu de réalisation : %s
+AttestationADistance=À distance
+AttestationNotSpecified=non précisé
+AttestationResultatsEvaluation=Résultats de l'évaluation des acquis : %s
+AttestationAssiduite=Présence constatée sur %s séance(s) sur %s (émargement).
 AttestationDoneAt=Fait le %s
 AttestationSignature=Signature
 
+AttestationResultatQuestion=Résultat de l'évaluation des acquis
+AttestationResultatHelp=À choisir avant génération — obligatoire pour une attestation de fin conforme (art. L.6353-1 du Code du travail). Jamais déduit automatiquement : ce choix engage la personne qui édite le document.
+AttestationResultatAtteints=Objectifs atteints
+AttestationResultatPartiels=Objectifs partiellement atteints
+AttestationResultatNon_atteints=Objectifs non atteints
+AttestationResultatNonrenseigne=non renseigné
+
 AttestationEntreeEmailSubject=Attestation d'entrée en formation — %s
-AttestationFinEmailSubject=Attestation de fin de formation — %s
 AttestationEmailBody=Bonjour %s,<br><br>Veuillez trouver ci-joint votre attestation concernant la formation "%s".
+
+NdaLabel=Numéro de déclaration d'activité (NDA)
+UsedForAttestations=utilisé sur les attestations générées
