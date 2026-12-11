@@ -48,6 +48,7 @@ class enrol_user extends \external_api {
             // 1. Utilisateur : recherche par e-mail, création sinon.
             $user = $DB->get_record('user', ['email' => $params['useremail'], 'deleted' => 0]);
             $usercreated = false;
+            $credentialsqueued = false;
 
             if (!$user) {
                 $newuser = new \stdClass();
@@ -64,6 +65,20 @@ class enrol_user extends \external_api {
                 $newuser->id = user_create_user($newuser, true, false);
                 $user = $DB->get_record('user', ['id' => $newuser->id]);
                 $usercreated = true;
+
+                // Identifiants : le mot de passe aléatoire ci-dessus n'est
+                // connu de personne. On délègue à la tâche planifiée native
+                // de Moodle (\core\task\send_new_user_passwords_task,
+                // chaque minute par défaut) qui génère un nouveau mot de
+                // passe, l'envoie par email et force son changement à la
+                // première connexion. L'email part donc après la validation
+                // de cette transaction : un compte annulé par rollback ne
+                // reçoit jamais d'identifiants. Désactivable dans les
+                // réglages du plugin (sites en SSO, où l'email est inutile).
+                if (self::send_new_user_passwords_enabled()) {
+                    set_user_preference('create_password', 1, $user);
+                    $credentialsqueued = true;
+                }
             }
 
             // 2. Groupe : recherche par nom sur ce cours, création sinon.
@@ -109,25 +124,36 @@ class enrol_user extends \external_api {
             $transaction->allow_commit();
 
             return [
-                'success'      => true,
-                'userid'       => $user->id,
-                'usercreated'  => $usercreated,
-                'groupid'      => $groupid,
-                'groupcreated' => $groupcreated,
-                'message'      => 'Inscription réalisée avec succès.',
+                'success'           => true,
+                'userid'            => $user->id,
+                'usercreated'       => $usercreated,
+                'credentialsqueued' => $credentialsqueued,
+                'groupid'           => $groupid,
+                'groupcreated'      => $groupcreated,
+                'message'           => 'Inscription réalisée avec succès.',
             ];
 
         } catch (\Exception $e) {
             $transaction->rollback($e);
             return [
-                'success'      => false,
-                'userid'       => 0,
-                'usercreated'  => false,
-                'groupid'      => 0,
+                'success'           => false,
+                'userid'            => 0,
+                'usercreated'       => false,
+                'credentialsqueued' => false,
+                'groupid'           => 0,
                 'groupcreated' => false,
                 'message'      => $e->getMessage(),
             ];
         }
+    }
+
+    /**
+     * Envoi des identifiants aux comptes créés : activé par défaut, y
+     * compris tant que le réglage n'a jamais été enregistré (false).
+     */
+    private static function send_new_user_passwords_enabled(): bool {
+        $value = get_config('local_dolibarrsync', 'sendnewuserpasswords');
+        return $value === false ? true : (bool) $value;
     }
 
     /**
@@ -174,6 +200,7 @@ class enrol_user extends \external_api {
             'success'      => new \external_value(PARAM_BOOL, 'Succès global de l\'opération'),
             'userid'       => new \external_value(PARAM_INT, 'ID utilisateur Moodle (0 si échec)'),
             'usercreated'  => new \external_value(PARAM_BOOL, 'Un nouveau compte a-t-il été créé'),
+            'credentialsqueued' => new \external_value(PARAM_BOOL, 'Envoi des identifiants par email programmé (nouveau compte uniquement)'),
             'groupid'      => new \external_value(PARAM_INT, 'ID du groupe (0 si échec)'),
             'groupcreated' => new \external_value(PARAM_BOOL, 'Un nouveau groupe a-t-il été créé'),
             'message'      => new \external_value(PARAM_TEXT, 'Message de succès ou détail d\'erreur'),

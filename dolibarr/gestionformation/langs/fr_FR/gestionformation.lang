@@ -297,3 +297,5 @@ AttestationEmailBody=Bonjour %s,<br><br>Veuillez trouver ci-joint votre attestat
 
 NdaLabel=Numéro de déclaration d'activité (NDA)
 UsedForAttestations=utilisé sur les attestations générées
+MoodleAccountCreatedCredentialsSent=Compte Moodle créé pour %s : Moodle lui enverra ses identifiants par email dans les prochaines minutes (changement de mot de passe imposé à la première connexion).
+MoodleAccountCreatedNoCredentials=Compte Moodle créé pour %s, mais aucun email d'identifiants n'est programmé (envoi désactivé dans les réglages du plugin Moodle, ou plugin antérieur à 0.10.0). Communiquez-lui ses accès ou la procédure « Mot de passe oublié ».

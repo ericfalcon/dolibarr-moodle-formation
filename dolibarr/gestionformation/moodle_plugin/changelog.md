@@ -1,5 +1,13 @@
 # Changelog — local_dolibarrsync
 
+## 0.10.0 — 2026-12-11
+
+- `enrol_user` : un compte Moodle créé lors d'une inscription reçoit désormais ses identifiants. Le compte est marqué `create_password` ; la tâche planifiée native « Envoi des mots de passe aux nouveaux utilisateurs » génère le mot de passe, l'envoie par email et impose son changement à la première connexion. Avant, le mot de passe aléatoire n'était communiqué à personne.
+- Nouveau réglage `sendnewuserpasswords` (activé par défaut) pour désactiver cet envoi sur les sites en SSO.
+- `enrol_user` renvoie un nouveau champ `credentialsqueued`.
+
+> Entrées 0.3.0 à 0.9.0 non reportées ici : voir l'historique Git.
+
 ## 0.2.0 — 2026-08-24
 
 - `get_daily_connection_time` : temps de connexion estimé pour une journée donnée (amplitude entre premier et dernier événement de log sur le cours), utilisé pour l'affichage du temps de connexion du jour côté Dolibarr.

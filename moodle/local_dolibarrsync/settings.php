@@ -12,4 +12,11 @@ if ($hassiteconfig) {
         20,
         PARAM_INT
     ));
+
+    $settings->add(new admin_setting_configcheckbox(
+        'local_dolibarrsync/sendnewuserpasswords',
+        get_string('sendnewuserpasswords', 'local_dolibarrsync'),
+        get_string('sendnewuserpasswords_desc', 'local_dolibarrsync'),
+        1
+    ));
 }

@@ -8,7 +8,7 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'local_dolibarrsync';
-$plugin->version   = 2026090701; // YYYYMMDDXX
-$plugin->release   = '0.9.0';
+$plugin->version   = 2026121100; // YYYYMMDDXX
+$plugin->release   = '0.10.0';
 $plugin->requires  = 2022041900; // Moodle 4.0+
 $plugin->maturity  = MATURITY_ALPHA;
