@@ -84,7 +84,7 @@ class MoodleApi
     }
 
     /**
-     * Appelle local_dolibarrsync_unenrol_user (plugin Moodle 0.12.0+) :
+     * Appelle local_dolibarrsync_unenrol_user (plugin Moodle 0.16.0+) :
      * retrait du groupe de la session et, si $suspend, suspension de
      * l'inscription au cours. Jamais de suppression côté Moodle.
      *

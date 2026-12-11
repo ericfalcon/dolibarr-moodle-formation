@@ -4,7 +4,7 @@
 
 - Désinscription Moodle : supprimer une inscription d'une formation liée à un cours Moodle retire le participant du groupe Moodle de la session et suspend son inscription au cours, sauf s'il suit une autre session active de ce cours. Rien n'est jamais supprimé dans Moodle (notes, achèvement et journaux conservés).
 - Si la désinscription Moodle échoue, l'inscription n'est pas supprimée ; une confirmation permet de la supprimer dans Dolibarr uniquement.
-- Nécessite le plugin Moodle `local_dolibarrsync` 0.12.0, fourni avec le module.
+- Le plugin Moodle `local_dolibarrsync` porte désormais le même numéro de version que le module (0.16.0, fourni avec le module), pour savoir d'un coup d'œil quelles versions vont ensemble. Il est requis pour la désinscription.
 
 ## 0.15.0 — 2026-12-11
 

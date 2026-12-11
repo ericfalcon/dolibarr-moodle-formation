@@ -1,6 +1,8 @@
 # Changelog — local_dolibarrsync
 
-## 0.12.0 — 2026-12-11
+## 0.16.0 — 2026-12-11
+
+- Numérotation alignée sur le module Dolibarr `gestionformation` : le plugin et le module portent toujours le même numéro de version, même si l'un des deux n'a pas changé (d'où le passage direct de 0.11.0 à 0.16.0).
 
 - Nouvelle fonction externe `local_dolibarrsync_unenrol_user` : retire un participant du groupe de sa session et, à la demande de Dolibarr, suspend son inscription manuelle au cours. Jamais de désinscription définitive (notes, achèvement et journaux conservés). Recherche du compte par l'ID Moodle connu de Dolibarr, sinon par email. Idempotente.
 - `get_platform_capabilities` annonce la fonctionnalité `unenrol`.

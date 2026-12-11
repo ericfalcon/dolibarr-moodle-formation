@@ -53,11 +53,16 @@ Après une mise à jour, lancer `vendor/bin/phpunit` : `LheoTest` vérifie que l
 
 ## Après une modification de version
 
-Si tu changes `$plugin->release` (Moodle) ou `$this->version` (Dolibarr),
-pense à :
+Le plugin Moodle et le module Dolibarr portent **toujours le même numéro
+de version** (`$plugin->release` = `$this->version`), même si l'un des deux
+n'a pas changé : on sait ainsi d'un coup d'œil quelles versions vont
+ensemble. La CI refuse un écart. `$plugin->version` (AAAAMMJJXX) reste
+propre à Moodle et n'augmente que si le plugin change.
 
-1. Relancer le script de build correspondant.
-2. Si c'est le plugin Moodle : mettre à jour
+À chaque nouvelle version :
+
+1. Changer les deux numéros, puis relancer les deux scripts de build.
+2. Plugin Moodle : mettre à jour
    `dolibarr/gestionformation/moodle_plugin/version.json` et
    `changelog.md`, puis recopier le nouveau zip dans
    `moodle_plugin/current/` (en supprimant l'ancien).

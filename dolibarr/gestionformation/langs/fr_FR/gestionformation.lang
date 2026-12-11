@@ -258,7 +258,7 @@ MoodleUnenrolGroupRemoved=Moodle : participant retiré du groupe « %s ».
 MoodleUnenrolSuspended=Moodle : inscription au cours suspendue (notes, achèvement et journaux conservés ; réactivable dans Moodle).
 MoodleUnenrolKeptActive=Moodle : inscription au cours conservée, le participant suit une autre session de ce cours.
 MoodleUnenrolFailed=Inscription NON supprimée : la désinscription Moodle a échoué (%s).
-MoodleUnenrolOutdatedPlugin=La désinscription demande le plugin Moodle local_dolibarrsync 0.12.0 ou plus récent (à télécharger depuis la configuration du module) ; si le service web a été créé à la main, y ajouter la fonction local_dolibarrsync_unenrol_user.
+MoodleUnenrolOutdatedPlugin=La désinscription demande le plugin Moodle local_dolibarrsync 0.16.0 ou plus récent (à télécharger depuis la configuration du module) ; si le service web a été créé à la main, y ajouter la fonction local_dolibarrsync_unenrol_user.
 DeleteInscriptionLocalOnly=Supprimer dans Dolibarr uniquement
 ConfirmDeleteInscriptionLocalOnly=La désinscription Moodle a échoué. Supprimer quand même l'inscription dans Dolibarr ? Le participant restera inscrit dans Moodle.
 

@@ -12,7 +12,7 @@ class MoodleUnenroller
 {
     /**
      * Codes d'erreur Moodle signifiant que la fonction de désinscription
-     * n'est pas disponible : plugin antérieur à 0.12.0 (fonction
+     * n'est pas disponible : plugin antérieur à 0.16.0 (fonction
      * inconnue) ou fonction absente d'un service web créé à la main.
      */
     const OUTDATED_PLUGIN_ERRORS = ['invalidrecord', 'accessexception', 'servicenotavailable'];
