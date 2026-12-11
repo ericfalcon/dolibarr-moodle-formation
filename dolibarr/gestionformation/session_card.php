@@ -294,6 +294,18 @@ if ($action == 'addinscription' && $user->hasRight('gestionformation', 'creer'))
         } else {
             $inscription->fk_moodle_userid = $enrolresult['userid'];
 
+            // Compte Moodle créé à cette occasion : indiquer clairement si
+            // le participant recevra ses identifiants (envoi par la tâche
+            // planifiée Moodle) ou s'il faut les lui communiquer autrement
+            // (réglage désactivé côté Moodle, ex. SSO, ou plugin < 0.10.0).
+            if (!empty($enrolresult['usercreated'])) {
+                if (!empty($enrolresult['credentialsqueued'])) {
+                    setEventMessages($langs->trans('MoodleAccountCreatedCredentialsSent', $inscription->email), null);
+                } else {
+                    setEventMessages($langs->trans('MoodleAccountCreatedNoCredentials', $inscription->email), null, 'warnings');
+                }
+            }
+
             // Persiste le nom de groupe (auto-généré ou non) et l'ID du
             // groupe Moodle sur la session, pour les inscriptions suivantes.
             if (empty($session->fk_moodle_group) && !empty($enrolresult['groupid'])) {

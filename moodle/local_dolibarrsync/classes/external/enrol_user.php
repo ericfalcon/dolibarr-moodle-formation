@@ -46,8 +46,9 @@ class enrol_user extends \external_api {
 
         try {
             // 1. Utilisateur : recherche par e-mail, création sinon.
-            $user = $DB->get_record('user', ['email' => $params['useremail'], 'deleted' => 0]);
+            $user = self::find_user_by_email($params['useremail']);
             $usercreated = false;
+            $credentialsqueued = false;
 
             if (!$user) {
                 $newuser = new \stdClass();
@@ -64,6 +65,23 @@ class enrol_user extends \external_api {
                 $newuser->id = user_create_user($newuser, true, false);
                 $user = $DB->get_record('user', ['id' => $newuser->id]);
                 $usercreated = true;
+
+                // Identifiants : le mot de passe aléatoire ci-dessus n'est
+                // connu de personne. Le compte est mis en file d'attente
+                // pour la tâche planifiée du plugin
+                // (\local_dolibarrsync\task\send_credentials, chaque
+                // minute) qui génère un nouveau mot de passe, l'envoie par
+                // email et force son changement à la première connexion,
+                // dans la limite d'emails par minute réglée dans le plugin
+                // (la tâche native de Moodle, elle, enverrait tout d'un
+                // coup). L'email part donc après la validation de cette
+                // transaction : un compte annulé par rollback ne reçoit
+                // jamais d'identifiants. Désactivable dans les réglages du
+                // plugin (sites en SSO, où l'email est inutile).
+                if (self::send_new_user_passwords_enabled()) {
+                    set_user_preference(\local_dolibarrsync\task\send_credentials::PREFERENCE, 1, $user);
+                    $credentialsqueued = true;
+                }
             }
 
             // 2. Groupe : recherche par nom sur ce cours, création sinon.
@@ -109,25 +127,67 @@ class enrol_user extends \external_api {
             $transaction->allow_commit();
 
             return [
-                'success'      => true,
-                'userid'       => $user->id,
-                'usercreated'  => $usercreated,
-                'groupid'      => $groupid,
-                'groupcreated' => $groupcreated,
-                'message'      => 'Inscription réalisée avec succès.',
+                'success'           => true,
+                'userid'            => $user->id,
+                'usercreated'       => $usercreated,
+                'credentialsqueued' => $credentialsqueued,
+                'groupid'           => $groupid,
+                'groupcreated'      => $groupcreated,
+                'message'           => 'Inscription réalisée avec succès.',
             ];
 
-        } catch (\Exception $e) {
-            $transaction->rollback($e);
+        } catch (\Throwable $e) {
+            // rollback() annule la transaction PUIS relance l'exception :
+            // sans ce try/catch, le retour structuré ci-dessous n'était
+            // jamais atteint et Dolibarr recevait une exception brute.
+            try {
+                $transaction->rollback($e);
+            } catch (\Throwable $rethrown) {
+                // Attendu : on renvoie l'erreur sous forme structurée.
+            }
             return [
-                'success'      => false,
-                'userid'       => 0,
-                'usercreated'  => false,
-                'groupid'      => 0,
+                'success'           => false,
+                'userid'            => 0,
+                'usercreated'       => false,
+                'credentialsqueued' => false,
+                'groupid'           => 0,
                 'groupcreated' => false,
                 'message'      => $e->getMessage(),
             ];
         }
+    }
+
+    /**
+     * Recherche le compte local correspondant à un e-mail, sans tenir
+     * compte de la casse (Moodle stocke l'adresse telle que saisie).
+     * Refuse de choisir si plusieurs comptes partagent l'adresse
+     * (possible avec allowaccountssameemail) : inscrire le mauvais
+     * compte serait pire qu'une erreur explicite.
+     *
+     * @return \stdClass|null
+     */
+    private static function find_user_by_email(string $email): ?\stdClass {
+        global $DB, $CFG;
+
+        $select = $DB->sql_equal('email', ':email', false) . ' AND deleted = 0 AND mnethostid = :mnethostid';
+        $users = $DB->get_records_select('user', $select, [
+            'email'      => $email,
+            'mnethostid' => $CFG->mnet_localhost_id,
+        ], 'id ASC', '*', 0, 2);
+
+        if (count($users) > 1) {
+            throw new \moodle_exception('multipleusersemail', 'local_dolibarrsync', '', $email);
+        }
+        return $users ? reset($users) : null;
+    }
+
+    /**
+     * Envoi des identifiants aux comptes créés : activé par défaut, y
+     * compris tant que le réglage n'a jamais été enregistré (false).
+     */
+    private static function send_new_user_passwords_enabled(): bool {
+        $value = get_config('local_dolibarrsync', 'sendnewuserpasswords');
+        return $value === false ? true : (bool) $value;
     }
 
     /**
@@ -174,6 +234,7 @@ class enrol_user extends \external_api {
             'success'      => new \external_value(PARAM_BOOL, 'Succès global de l\'opération'),
             'userid'       => new \external_value(PARAM_INT, 'ID utilisateur Moodle (0 si échec)'),
             'usercreated'  => new \external_value(PARAM_BOOL, 'Un nouveau compte a-t-il été créé'),
+            'credentialsqueued' => new \external_value(PARAM_BOOL, 'Envoi des identifiants par email programmé (nouveau compte uniquement)'),
             'groupid'      => new \external_value(PARAM_INT, 'ID du groupe (0 si échec)'),
             'groupcreated' => new \external_value(PARAM_BOOL, 'Un nouveau groupe a-t-il été créé'),
             'message'      => new \external_value(PARAM_TEXT, 'Message de succès ou détail d\'erreur'),

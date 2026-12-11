@@ -90,9 +90,6 @@ if ($seance->fetch($seanceid) <= 0) {
 
         if ($now < $windowstart || $now > $windowend) {
             $error = 'OutsideWindow';
-            $debugwindowstart = $windowstart;
-            $debugwindowend = $windowend;
-            $debugnow = $now;
         } else {
             $existingemargements = (new FormationEmargement($db))->fetchAllForSeance($seance->id);
             if (isset($existingemargements[$inscription->id])) {
@@ -127,8 +124,11 @@ if ($seance->fetch($seanceid) <= 0) {
                         $db->query($sqlupdate);
                     }
                 } else {
+                    // Détail SQL consigné côté serveur uniquement : jamais
+                    // affiché sur cette page publique (fuite d'informations
+                    // sur la structure de la base).
                     $error = 'TechnicalError';
-                    $debugerrordetail = $db->lasterror();
+                    dol_syslog('gestionformation emargement_public: échec INSERT émargement (séance ' . (int) $seance->id . ', inscription ' . (int) $inscription->id . ') : ' . $db->lasterror(), LOG_ERR);
                 }
             }
         }
@@ -140,7 +140,6 @@ if ($seance->fetch($seanceid) <= 0) {
 header('Content-Type: text/html; charset=UTF-8');
 ?>
 <!DOCTYPE html>
-<!-- gf-build-marker: 2026-08-25-raw-sql-insert-04 -->
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
@@ -162,19 +161,15 @@ header('Content-Type: text/html; charset=UTF-8');
   <div class="box err">
     <?php echo $langs->trans('QrOutsideWindow'); ?>
     <p style="font-size:0.85em; margin-top:10px;">
-      <?php echo $langs->trans('QrWindowDebug',
-        dol_print_date($debugwindowstart, 'dayhour'),
-        dol_print_date($debugwindowend, 'dayhour'),
-        dol_print_date($debugnow, 'dayhour')
+      <?php echo $langs->trans('QrWindowInfo',
+        dol_print_date($windowstart, 'dayhour'),
+        dol_print_date($windowend, 'dayhour')
       ); ?>
     </p>
   </div>
 <?php elseif ($error == 'TechnicalError'): ?>
   <div class="box err">
     <?php echo $langs->trans('QrTechnicalError'); ?>
-    <?php if (!empty($debugerrordetail)): ?>
-      <p style="font-size:0.8em; margin-top:10px; word-break:break-word;"><?php echo dol_escape_htmltag($debugerrordetail); ?></p>
-    <?php endif; ?>
   </div>
 <?php elseif ($success): ?>
   <div class="box ok"><?php echo $langs->trans('QrSuccess', dol_escape_htmltag($inscription->firstname)); ?></div>

@@ -14,6 +14,14 @@ require_once DOL_DOCUMENT_ROOT . '/core/class/CMailFile.class.php';
 class FormationCronJobs
 {
     /**
+     * Attente maximale pour obtenir une place d'envoi (plafond d'emails
+     * par minute, cf. FormationMailThrottle). Large : une tâche cron
+     * peut patienter. Au-delà (autre processus qui sature l'envoi),
+     * la tâche s'arrête proprement et le reste part au passage suivant.
+     */
+    const MAIL_MAX_WAIT_SECONDS = 300;
+
+    /**
      * Détecte les tiers fermés (Company IOMAD à suspendre), archive les
      * sessions expirées, suspend les inscriptions Moodle expirées.
      * @return int 0 en cas de succès (convention Dolibarr)
@@ -169,9 +177,13 @@ class FormationCronJobs
             $nbseancesrappelees = 0;
             $nbemailsenvoyes = 0;
             $nbemailsechoues = 0;
+            $plafondatteint = false;
+
+            dol_include_once('/gestionformation/class/mailthrottle.class.php');
+            $throttle = new FormationMailThrottle($db);
 
             if ($resql) {
-                while ($obj = $db->fetch_object($resql)) {
+                while (!$plafondatteint && $obj = $db->fetch_object($resql)) {
                     $seance = new FormationSeance($db);
                     if ($seance->fetch($obj->rowid) <= 0) {
                         continue;
@@ -205,6 +217,15 @@ class FormationCronJobs
                             dol_escape_htmltag($lieuoudistanciel)
                         );
 
+                        // Plafond d'emails par minute : attend une place libre.
+                        // Si l'attente maximale est dépassée, la séance n'est
+                        // PAS marquée rappelée et la tâche s'arrête : elle
+                        // sera reprise au passage suivant.
+                        if (!$throttle->acquire(self::MAIL_MAX_WAIT_SECONDS, 'rappel')) {
+                            $plafondatteint = true;
+                            break;
+                        }
+
                         $mail = new CMailFile($subject, $insc->email, getDolGlobalString('MAIN_MAIL_EMAIL_FROM'), $body, [], [], [], '', '', 0, 1);
                         if ($mail->sendfile()) {
                             $nbemailsenvoyes++;
@@ -212,6 +233,10 @@ class FormationCronJobs
                             $nbemailsechoues++;
                             dol_syslog('gestionformation sendReminders: échec envoi à ' . $insc->email . ' — ' . $mail->error, LOG_WARNING);
                         }
+                    }
+
+                    if ($plafondatteint) {
+                        break;
                     }
 
                     $seance->rappel_envoye = 1;
@@ -223,6 +248,9 @@ class FormationCronJobs
             $log = new FormationSyncLog($db);
             $log->type_action = 'send_reminders';
             $log->resultat = $nbseancesrappelees . ' séance(s) traitée(s), ' . $nbemailsenvoyes . ' email(s) envoyé(s), ' . $nbemailsechoues . ' échec(s).';
+            if ($plafondatteint) {
+                $log->resultat .= ' Arrêt anticipé : plafond d\'emails par minute (' . $throttle->limit . ') saturé, reprise au prochain passage.';
+            }
             $log->create($user);
 
             dol_syslog('gestionformation sendReminders: ' . $log->resultat);
@@ -262,6 +290,10 @@ class FormationCronJobs
             $now = dol_now();
             $nbentreeenvoyees = 0;
             $nbechecs = 0;
+            $plafondatteint = false;
+
+            dol_include_once('/gestionformation/class/mailthrottle.class.php');
+            $throttle = new FormationMailThrottle($db);
 
             // Seule l'attestation d'entrée est automatisable : purement
             // factuelle, rien à évaluer. L'attestation de fin nécessite
@@ -284,7 +316,7 @@ class FormationCronJobs
                     continue;
                 }
 
-                while ($obj = $db->fetch_object($resql)) {
+                while (!$plafondatteint && $obj = $db->fetch_object($resql)) {
                     $inscription = new FormationInscription($db);
                     if ($inscription->fetch($obj->rowid) <= 0 || empty($inscription->email)) {
                         continue;
@@ -304,6 +336,13 @@ class FormationCronJobs
 
                         $subject = $langs->trans('AttestationEntreeEmailSubject', $formation->label);
                         $body = $langs->trans('AttestationEmailBody', dol_escape_htmltag($inscription->firstname), dol_escape_htmltag($formation->label));
+
+                        // Plafond d'emails par minute (flag par inscription :
+                        // un arrêt ici ne fait jamais renvoyer une attestation).
+                        if (!$throttle->acquire(self::MAIL_MAX_WAIT_SECONDS, 'attestation')) {
+                            $plafondatteint = true;
+                            break;
+                        }
 
                         $mail = new CMailFile(
                             $subject,
@@ -353,7 +392,7 @@ class FormationCronJobs
             if ($resql) {
                 $moodleapi = new MoodleApi($db);
 
-                while ($obj = $db->fetch_object($resql)) {
+                while (!$plafondatteint && $obj = $db->fetch_object($resql)) {
                     $inscription = new FormationInscription($db);
                     if ($inscription->fetch($obj->rowid) <= 0 || empty($inscription->email)) {
                         continue;
@@ -383,6 +422,13 @@ class FormationCronJobs
 
                         $subject = $langs->trans('AttestationFinEmailSubject', $formation->label);
                         $body = $langs->trans('AttestationEmailBody', dol_escape_htmltag($inscription->firstname), dol_escape_htmltag($formation->label));
+
+                        // Plafond d'emails par minute (flag par inscription :
+                        // un arrêt ici ne fait jamais renvoyer une attestation).
+                        if (!$throttle->acquire(self::MAIL_MAX_WAIT_SECONDS, 'attestation')) {
+                            $plafondatteint = true;
+                            break;
+                        }
 
                         $mail = new CMailFile(
                             $subject,
@@ -414,6 +460,9 @@ class FormationCronJobs
             $log = new FormationSyncLog($db);
             $log->type_action = 'send_attestations';
             $log->resultat = $nbentreeenvoyees . ' attestation(s) d\'entrée envoyée(s), ' . $nbfinenvoyees . ' attestation(s) de fin envoyée(s) (via compétences Moodle complètes), ' . $nbechecs . ' échec(s).';
+            if ($plafondatteint) {
+                $log->resultat .= ' Arrêt anticipé : plafond d\'emails par minute (' . $throttle->limit . ') saturé, reprise au prochain passage.';
+            }
             $log->create($user);
 
             dol_syslog('gestionformation sendAttestations: ' . $log->resultat);

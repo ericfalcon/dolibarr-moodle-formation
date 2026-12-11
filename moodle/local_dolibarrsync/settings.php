@@ -12,4 +12,19 @@ if ($hassiteconfig) {
         20,
         PARAM_INT
     ));
+
+    $settings->add(new admin_setting_configcheckbox(
+        'local_dolibarrsync/sendnewuserpasswords',
+        get_string('sendnewuserpasswords', 'local_dolibarrsync'),
+        get_string('sendnewuserpasswords_desc', 'local_dolibarrsync'),
+        1
+    ));
+
+    $settings->add(new admin_setting_configtext(
+        'local_dolibarrsync/maxemailsperminute',
+        get_string('maxemailsperminute', 'local_dolibarrsync'),
+        get_string('maxemailsperminute_desc', 'local_dolibarrsync'),
+        25,
+        PARAM_INT
+    ));
 }

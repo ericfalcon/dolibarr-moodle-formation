@@ -15,7 +15,7 @@ Dolibarr rejettera le nom de fichier et la structure.
 
 ```bash
 ./scripts/build_dolibarr_module.sh
-# -> dist/gestionformation-0.1.0.zip
+# -> dist/gestionformation-0.9.0.zip
 ```
 
 Installation : Dolibarr → Configuration → Modules/Applications →
@@ -32,7 +32,7 @@ téléchargement depuis l'écran de configuration du module.
 
 ```bash
 ./scripts/build_moodle_plugin.sh
-# -> dist/local_dolibarrsync-0.1.0.zip
+# -> dist/local_dolibarrsync-0.9.0.zip
 ```
 
 Installation : Moodle → Administration du site → Plugins → Installer un
