@@ -26,6 +26,7 @@ dol_include_once('/gestionformation/class/formationsession.class.php');
 dol_include_once('/gestionformation/class/formation.class.php');
 dol_include_once('/gestionformation/class/formationinscription.class.php');
 dol_include_once('/gestionformation/class/formationemargement.class.php');
+dol_include_once('/gestionformation/class/selfcheckinwindow.class.php');
 
 global $db, $langs, $conf;
 
@@ -58,37 +59,18 @@ if ($seance->fetch($seanceid) <= 0) {
     } else {
         $inscription = $found;
 
-        // Fenêtre horaire : date de la séance ± tolérance. Si aucune
-        // heure n'est renseignée sur la séance, on autorise toute la
-        // journée de la date déclarée.
-        //
-        // Construction explicite via DateTime + DateTimeZone('Europe/Paris'),
-        // sans dépendre du fuseau par défaut de PHP ni de la config
-        // Dolibarr : $seance->date_seance est un champ "date" pur, stocké
-        // en interne comme minuit UTC de ce jour-là (convention Dolibarr
-        // standard, indépendante du fuseau). Ajouter naïvement des heures
-        // françaises à ce minuit UTC produit un décalage de 2h en été
-        // (constaté le 25/08) — la conversion de fuseau doit être
-        // explicite, pas implicite.
-        $tzparis = new DateTimeZone('Europe/Paris');
-        $seancedatestring = date('Y-m-d', $seance->date_seance); // sûr : décalage positif Europe/Paris ne fait jamais changer de jour calendaire pour un minuit UTC
-
-        $windowstart = new DateTime($seancedatestring . ' 00:00:00', $tzparis);
-        $windowend = new DateTime($seancedatestring . ' 23:59:59', $tzparis);
-
-        if ($seance->heure_debut) {
-            $windowstart = new DateTime($seancedatestring . ' ' . $seance->heure_debut, $tzparis);
-        }
-        if ($seance->heure_fin) {
-            $windowend = new DateTime($seancedatestring . ' ' . $seance->heure_fin, $tzparis);
-        }
-
-        $windowstart = $windowstart->getTimestamp() - (GF_QRCODE_TOLERANCE_MINUTES * 60);
-        $windowend = $windowend->getTimestamp() + (GF_QRCODE_TOLERANCE_MINUTES * 60);
+        // Créneau : date de la séance ± tolérance, toute la journée si
+        // aucune heure n'est renseignée (cf. FormationSelfCheckinWindow).
+        [$windowstart, $windowend] = FormationSelfCheckinWindow::compute(
+            (int) $seance->date_seance,
+            $seance->heure_debut,
+            $seance->heure_fin,
+            GF_QRCODE_TOLERANCE_MINUTES
+        );
 
         $now = dol_now(); // timestamp Unix "brut", correct par construction (indépendant du fuseau)
 
-        if ($now < $windowstart || $now > $windowend) {
+        if (!FormationSelfCheckinWindow::isOpen($now, [$windowstart, $windowend])) {
             $error = 'OutsideWindow';
         } else {
             $existingemargements = (new FormationEmargement($db))->fetchAllForSeance($seance->id);

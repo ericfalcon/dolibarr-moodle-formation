@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Tests unitaires du module Dolibarr (sans instance Dolibarr : fonctions
+     du cœur remplacées par des doublures, base SQLite en mémoire).
+     Les tests du plugin Moodle tournent dans Moodle (voir .github/workflows). -->
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
+         bootstrap="tests/dolibarr/bootstrap.php"
+         colors="true"
+         failOnWarning="true"
+         failOnRisky="true">
+    <testsuites>
+        <testsuite name="gestionformation">
+            <directory>tests/dolibarr</directory>
+        </testsuite>
+    </testsuites>
+</phpunit>

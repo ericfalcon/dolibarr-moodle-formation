@@ -1,6 +1,27 @@
 <?php
-// Déclaration des fonctions externes exposées par local_dolibarrsync
-// et du service web dédié à Dolibarr.
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+/**
+ * Déclaration des fonctions externes exposées par local_dolibarrsync
+ * et du service web dédié à Dolibarr.
+ *
+ * @package    local_dolibarrsync
+ * @copyright  2026 Eric Falcon
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
 
 defined('MOODLE_INTERNAL') || die();
 
@@ -15,14 +36,14 @@ $functions = [
     'local_dolibarrsync_get_course_catalog' => [
         'classname'   => 'local_dolibarrsync\external\get_course_catalog',
         'methodname'  => 'execute',
-        'description' => 'Liste les cours disponibles avec catégorie, résumé, image et, si IOMAD, informations de company/licences.',
+        'description' => 'Liste les cours disponibles (catégorie, résumé, image ; companies et licences si IOMAD).',
         'type'        => 'read',
         'ajax'        => false,
     ],
     'local_dolibarrsync_enrol_user' => [
         'classname'   => 'local_dolibarrsync\external\enrol_user',
         'methodname'  => 'execute',
-        'description' => 'Crée l\'utilisateur si besoin, crée/récupère le groupe, inscrit avec dates de début/fin et ajoute au groupe, en une seule transaction.',
+        'description' => 'Crée l\'utilisateur et le groupe si besoin, inscrit avec dates et ajoute au groupe (une transaction).',
         'type'        => 'write',
         'ajax'        => false,
     ],
@@ -43,7 +64,7 @@ $functions = [
     'local_dolibarrsync_get_total_connection_time' => [
         'classname'   => 'local_dolibarrsync\external\get_total_connection_time',
         'methodname'  => 'execute',
-        'description' => 'Cumule un temps de connexion estimé sur une période donnée (ex. justification financeur pour une session).',
+        'description' => 'Cumule un temps de connexion estimé sur une période (justification financeur).',
         'type'        => 'read',
         'ajax'        => false,
     ],
@@ -85,7 +106,7 @@ $functions = [
     'local_dolibarrsync_get_course_competency_result' => [
         'classname'   => 'local_dolibarrsync\external\get_course_competency_result',
         'methodname'  => 'execute',
-        'description' => 'Résultat agrégé des compétences Moodle (échelle des acquis) pour un utilisateur sur un cours, si utilisées et complètes.',
+        'description' => 'Résultat agrégé des compétences d\'un utilisateur sur un cours, si utilisées et complètes.',
         'type'        => 'read',
         'ajax'        => false,
     ],

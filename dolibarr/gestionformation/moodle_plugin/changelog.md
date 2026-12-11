@@ -1,5 +1,12 @@
 # Changelog — local_dolibarrsync
 
+## 0.11.0 — 2026-12-11
+
+- **Moodle 4.2 minimum** : les fonctions externes utilisent l'API `\core_external` (Moodle 4.2+) au lieu de `lib/externallib.php`, déprécié et refusé par Moodle 4.5 en tests.
+- API Privacy (RGPD) : déclaration de la préférence utilisateur et des données transmises à Dolibarr, export des préférences.
+- Tests PHPUnit (calcul du temps de connexion, `enrol_user`, tâche d'envoi des identifiants, API Privacy) et intégration continue GitHub Actions.
+- Conformité à la norme de codage Moodle (en-têtes GPL, PHPDoc, longueur de ligne).
+
 ## 0.10.0 — 2026-12-11
 
 - `enrol_user` : un compte Moodle créé lors d'une inscription reçoit désormais ses identifiants. Le compte est mis en file d'attente pour la nouvelle tâche planifiée `\local_dolibarrsync\task\send_credentials` (chaque minute), qui génère le mot de passe, l'envoie par email et impose son changement à la première connexion. Avant, le mot de passe aléatoire n'était communiqué à personne.

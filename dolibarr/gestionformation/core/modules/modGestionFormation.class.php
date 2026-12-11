@@ -32,7 +32,7 @@ class modGestionFormation extends DolibarrModules
         $this->editor_name = 'Eric Falcon';
         $this->editor_url = 'https://ericfalcon.fr';
 
-        $this->version = '0.10.0';
+        $this->version = '0.11.0';
         $this->const_name = 'MAIN_MODULE_' . strtoupper($this->name);
 
         $this->picto = 'generic';

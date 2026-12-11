@@ -1,9 +1,23 @@
 <?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
 namespace local_dolibarrsync\external;
 
 defined('MOODLE_INTERNAL') || die();
 
-require_once($CFG->libdir . '/externallib.php');
 require_once($CFG->dirroot . '/course/lib.php');
 
 /**
@@ -12,15 +26,29 @@ require_once($CFG->dirroot . '/course/lib.php');
  * Consommée par le module Dolibarr pour peupler l'écran d'import
  * (llx_formation_moodle_import) — jamais pour créer des formations
  * automatiquement.
+ *
+ * @package    local_dolibarrsync
+ * @copyright  2026 Eric Falcon
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-class get_course_catalog extends \external_api {
-
+class get_course_catalog extends \core_external\external_api {
+    /**
+     * Paramètres de la fonction externe.
+     *
+     * @return \core_external\external_function_parameters
+     */
     public static function execute_parameters() {
-        return new \external_function_parameters([
-            'categoryid' => new \external_value(PARAM_INT, 'Filtrer par catégorie (0 = toutes)', VALUE_DEFAULT, 0),
+        return new \core_external\external_function_parameters([
+            'categoryid' => new \core_external\external_value(PARAM_INT, 'Filtrer par catégorie (0 = toutes)', VALUE_DEFAULT, 0),
         ]);
     }
 
+    /**
+     * Exécute la fonction externe.
+     *
+     * @param int $categoryid Filtrer par catégorie (0 = toutes)
+     * @return array
+     */
     public static function execute($categoryid = 0) {
         global $DB, $CFG;
 
@@ -37,13 +65,17 @@ class get_course_catalog extends \external_api {
             $conditions['category'] = $params['categoryid'];
         }
 
-        $courses = $DB->get_records('course', $conditions, 'fullname ASC',
-            'id, fullname, shortname, category, summary, idnumber');
+        $courses = $DB->get_records(
+            'course',
+            $conditions,
+            'fullname ASC',
+            'id, fullname, shortname, category, summary, idnumber'
+        );
 
         $result = [];
         foreach ($courses as $course) {
             if ($course->id == SITEID) {
-                continue; // ignorer le cours "site" (id=1)
+                continue; // Ignorer le cours "site" (id=1).
             }
 
             $category = $DB->get_record('course_categories', ['id' => $course->category], 'id, name');
@@ -73,6 +105,12 @@ class get_course_catalog extends \external_api {
         return $result;
     }
 
+    /**
+     * URL associée au cours (lien vers sa page, en attendant l'image de présentation).
+     *
+     * @param int $courseid ID du cours
+     * @return string
+     */
     private static function get_course_image_url(int $courseid): string {
         // Implémentation simplifiée : à raccorder à get_course_overviewfiles()
         // pour extraire la véritable image de présentation du cours.
@@ -80,6 +118,12 @@ class get_course_catalog extends \external_api {
         return $CFG->wwwroot . '/course/view.php?id=' . $courseid;
     }
 
+    /**
+     * Companies IOMAD auxquelles le cours est rattaché (vide sans IOMAD).
+     *
+     * @param int $courseid ID du cours
+     * @return int[]
+     */
     private static function get_iomad_company_ids(int $courseid): array {
         global $DB;
         if (!$DB->get_manager()->table_exists('company_course')) {
@@ -89,19 +133,24 @@ class get_course_catalog extends \external_api {
         return array_map('intval', array_keys($records));
     }
 
+    /**
+     * Structure de la valeur de retour.
+     *
+     * @return \core_external\external_description
+     */
     public static function execute_returns() {
-        return new \external_multiple_structure(
-            new \external_single_structure([
-                'courseid'     => new \external_value(PARAM_INT, 'ID du cours Moodle'),
-                'fullname'     => new \external_value(PARAM_TEXT, 'Nom complet du cours'),
-                'shortname'    => new \external_value(PARAM_TEXT, 'Nom court du cours'),
-                'idnumber'     => new \external_value(PARAM_RAW, 'Identifiant externe éventuel'),
-                'categoryid'   => new \external_value(PARAM_INT, 'ID de catégorie Moodle'),
-                'categoryname' => new \external_value(PARAM_TEXT, 'Nom de catégorie Moodle'),
-                'summary'      => new \external_value(PARAM_RAW, 'Résumé du cours (HTML retiré)'),
-                'imageurl'     => new \external_value(PARAM_URL, 'URL de l\'image ou de la page du cours'),
-                'companyids'   => new \external_multiple_structure(
-                    new \external_value(PARAM_INT, 'ID de company IOMAD rattachée'),
+        return new \core_external\external_multiple_structure(
+            new \core_external\external_single_structure([
+                'courseid'     => new \core_external\external_value(PARAM_INT, 'ID du cours Moodle'),
+                'fullname'     => new \core_external\external_value(PARAM_TEXT, 'Nom complet du cours'),
+                'shortname'    => new \core_external\external_value(PARAM_TEXT, 'Nom court du cours'),
+                'idnumber'     => new \core_external\external_value(PARAM_RAW, 'Identifiant externe éventuel'),
+                'categoryid'   => new \core_external\external_value(PARAM_INT, 'ID de catégorie Moodle'),
+                'categoryname' => new \core_external\external_value(PARAM_TEXT, 'Nom de catégorie Moodle'),
+                'summary'      => new \core_external\external_value(PARAM_RAW, 'Résumé du cours (HTML retiré)'),
+                'imageurl'     => new \core_external\external_value(PARAM_URL, 'URL de l\'image ou de la page du cours'),
+                'companyids'   => new \core_external\external_multiple_structure(
+                    new \core_external\external_value(PARAM_INT, 'ID de company IOMAD rattachée'),
                     'Companies IOMAD ayant accès à ce cours (vide si pas IOMAD)'
                 ),
             ])

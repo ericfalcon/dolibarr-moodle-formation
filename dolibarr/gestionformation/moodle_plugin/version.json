@@ -1,8 +1,8 @@
 {
-  "version": "0.10.0",
-  "min_moodle": "4.0",
-  "min_iomad": "4.0",
+  "version": "0.11.0",
+  "min_moodle": "4.2",
+  "min_iomad": "4.2",
   "release_date": "2026-12-11",
-  "zip_filename": "local_dolibarrsync-0.10.0.zip",
+  "zip_filename": "local_dolibarrsync-0.11.0.zip",
   "changelog_file": "changelog.md"
 }

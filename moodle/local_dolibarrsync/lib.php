@@ -1,11 +1,30 @@
 <?php
-// Fichier de callbacks standard requis par certains points d'ancrage Moodle.
-// Le plugin local_dolibarrsync n'a pas de callback de navigation ou de
-// paramètre de settings.php complexe pour l'instant : ce fichier reste
-// volontairement minimal et sera enrichi si des hooks (ex. affichage
-// d'un statut de sync dans le profil utilisateur) sont ajoutés plus tard.
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
-defined('MOODLE_INTERNAL') || die();
+/**
+ * Fichier de callbacks standard requis par certains points d'ancrage Moodle.
+ * Le plugin local_dolibarrsync n'a pas de callback de navigation ou de
+ * paramètre de settings.php complexe pour l'instant : ce fichier reste
+ * volontairement minimal et sera enrichi si des hooks (ex. affichage
+ * d'un statut de sync dans le profil utilisateur) sont ajoutés plus tard.
+ *
+ * @package    local_dolibarrsync
+ * @copyright  2026 Eric Falcon
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
 
 /**
  * Regroupe une liste d'horodatages de logs en "sessions d'activité" :
@@ -34,7 +53,14 @@ function local_dolibarrsync_compute_session_stats(array $timestamps, int $inacti
 
     $eventcount = count($timestamps);
     if ($eventcount === 0) {
-        return ['totalseconds' => 0, 'sessioncount' => 0, 'eventcount' => 0, 'activedays' => 0, 'firstaccess' => 0, 'lastaccess' => 0];
+        return [
+            'totalseconds' => 0,
+            'sessioncount' => 0,
+            'eventcount' => 0,
+            'activedays' => 0,
+            'firstaccess' => 0,
+            'lastaccess' => 0,
+        ];
     }
 
     $totalseconds = 0;
@@ -54,7 +80,7 @@ function local_dolibarrsync_compute_session_stats(array $timestamps, int $inacti
         }
         $prev = $ts;
     }
-    $totalseconds += ($prev - $sessionstart); // clôture de la dernière session
+    $totalseconds += ($prev - $sessionstart); // Clôture de la dernière session.
 
     return [
         'totalseconds' => $totalseconds,
