@@ -29,6 +29,7 @@ require_once($CFG->dirroot . '/local/dolibarrsync/lib.php');
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     ::local_dolibarrsync_compute_session_stats
  */
+#[\PHPUnit\Framework\Attributes\CoversFunction('local_dolibarrsync_compute_session_stats')]
 final class lib_test extends \basic_testcase {
     public function test_no_event(): void {
         $stats = local_dolibarrsync_compute_session_stats([]);

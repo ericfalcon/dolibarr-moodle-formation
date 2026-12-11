@@ -116,7 +116,7 @@ $titleactions = '<form method="GET" action="' . $_SERVER['PHP_SELF'] . '" style=
 for ($y = (int) date('Y'); $y >= (int) date('Y') - 6; $y--) {
     $titleactions .= '<option value="' . $y . '"' . ($y == $year ? ' selected' : '') . '>' . $y . '</option>';
 }
-$titleactions .= '</select></form> <a class="butAction" href="' . $_SERVER['PHP_SELF'] . '?year=' . $year . '&action=csv">' . $langs->trans('BpfExportCsv') . '</a>';
+$titleactions .= '</select></form> <a class="butAction" href="' . $_SERVER['PHP_SELF'] . '?year=' . $year . '&action=csv&token=' . newToken() . '">' . $langs->trans('BpfExportCsv') . '</a>';
 print load_fiche_titre($langs->trans('BpfTitle'), $titleactions, 'generic');
 
 print '<p class="opacitymedium">' . $langs->trans('BpfPeriod', dol_print_date(dol_stringtotime($from), 'day'), dol_print_date(dol_stringtotime($to), 'day')) . ' ' . $langs->trans('BpfIntro') . '</p>';
@@ -169,7 +169,7 @@ print '<table class="noborder centpercent"><tr class="liste_titre"><td>' . $lang
     . '<td class="right">' . $langs->trans('BpfHeures') . '</td><td>' . $langs->trans('BpfSourceHeures') . '</td>'
     . '<td class="right">' . $langs->trans('BpfMontantHt') . '</td></tr>';
 foreach ($collector->details as $d) {
-    print '<tr class="oddeven"><td><a href="' . gestionformation_url('session_card.php') . '?id=' . $d['fk_session'] . '&action=editbpf&iid=' . $d['fk_inscription'] . '#bpfform">' . dol_escape_htmltag($d['ref']) . '</a></td>';
+    print '<tr class="oddeven"><td><a href="' . gestionformation_url('session_card.php') . '?id=' . $d['fk_session'] . '&action=editbpf&iid=' . $d['fk_inscription'] . '&token=' . newToken() . '#bpfform">' . dol_escape_htmltag($d['ref']) . '</a></td>';
     print '<td>' . $langs->trans('BpfActivite_' . $d['activite']) . '</td>';
     print '<td>' . ($d['financement'] ? $langs->trans('BpfFinancement_' . $d['financement']) : '') . '</td>';
     print '<td class="right">' . $h($d['heures']) . '</td><td class="opacitymedium">' . $langs->trans($d['source']) . '</td>';

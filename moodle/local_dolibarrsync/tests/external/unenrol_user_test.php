@@ -29,6 +29,7 @@ require_once($CFG->dirroot . '/webservice/tests/helpers.php');
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \local_dolibarrsync\external\unenrol_user
  */
+#[\PHPUnit\Framework\Attributes\CoversClass(\local_dolibarrsync\external\unenrol_user::class)]
 final class unenrol_user_test extends \externallib_advanced_testcase {
     /** @var \stdClass */
     private $course;
@@ -187,10 +188,8 @@ final class unenrol_user_test extends \externallib_advanced_testcase {
     }
 
     public function test_account_suspended_by_admin_is_not_reactivated(): void {
-        global $CFG;
-        require_once($CFG->dirroot . '/user/lib.php');
         set_config('suspendidleaccounts', 1, 'local_dolibarrsync');
-        user_update_user((object) ['id' => $this->user->id, 'suspended' => 1], false, false);
+        \local_dolibarrsync\compat::update_user((object) ['id' => $this->user->id, 'suspended' => 1], false, false);
 
         $enrol = enrol_user::execute($this->course->id, 'jeanne.martin@example.com', 'Jeanne', 'Martin', 'Session_B');
 

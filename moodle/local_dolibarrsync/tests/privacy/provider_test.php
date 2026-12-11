@@ -28,6 +28,7 @@ use local_dolibarrsync\task\send_credentials;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \local_dolibarrsync\privacy\provider
  */
+#[\PHPUnit\Framework\Attributes\CoversClass(\local_dolibarrsync\privacy\provider::class)]
 final class provider_test extends \core_privacy\tests\provider_testcase {
     public function test_get_metadata(): void {
         $items = provider::get_metadata(new collection('local_dolibarrsync'))->get_collection();

@@ -1,5 +1,14 @@
 # ChangeLog — Gestion de formations (gestionformation)
 
+## 0.16.1 — 2026-12-11
+
+Vérifié sur Dolibarr 18, 21, 22, 23 et 24 et sur Moodle 4.5, 5.1, 5.2 et 5.3.
+
+- Dolibarr 24 : le jeton CSRF est désormais exigé sur toute action passée en GET. L'export CSV du BPF, l'édition des données BPF d'une inscription et la confirmation après un échec de désinscription Moodle renvoyaient une erreur 403 ; ils transmettent maintenant le jeton. Un test empêche tout nouveau lien de ce type sans jeton.
+- Attestations : plus d'avertissement PHP quand le nom de la société n'est pas renseigné.
+- Aide à la configuration de Moodle : ajout de la capacité `webservice/rest:use` (sans elle, Moodle refuse tout appel) et de l'étape « Utilisateurs autorisés » du service créé par le plugin.
+- Plugin Moodle 0.16.1 : compatibilité Moodle 5.3 (voir son journal des modifications).
+
 ## 0.16.0 — 2026-12-11
 
 - Désinscription Moodle : supprimer une inscription d'une formation liée à un cours Moodle retire le participant du groupe Moodle de la session et suspend son inscription au cours, sauf s'il suit une autre session active de ce cours. Rien n'est jamais supprimé dans Moodle (notes, achèvement et journaux conservés).

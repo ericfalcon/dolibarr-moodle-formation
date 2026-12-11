@@ -77,7 +77,7 @@ class account_suspension {
      * @return bool Le compte a-t-il été suspendu par cet appel
      */
     public static function suspend_if_idle(\stdClass $user): bool {
-        global $CFG, $USER;
+        global $USER;
 
         $protected = is_siteadmin($user->id) || (int) $user->id === (int) $USER->id || isguestuser($user);
         if (!self::enabled() || !empty($user->suspended) || !empty($user->deleted) || $protected) {
@@ -87,8 +87,7 @@ class account_suspension {
             return false;
         }
 
-        require_once($CFG->dirroot . '/user/lib.php');
-        user_update_user((object) ['id' => $user->id, 'suspended' => 1], false, true);
+        compat::update_user((object) ['id' => $user->id, 'suspended' => 1], false, true);
         set_user_preference(self::PREFERENCE, 1, $user->id);
         // Moodle 4.5 renomme kill_user_sessions en destroy_user_sessions.
         if (method_exists(\core\session\manager::class, 'destroy_user_sessions')) {
@@ -107,8 +106,6 @@ class account_suspension {
      * @return bool Le compte a-t-il été réactivé par cet appel
      */
     public static function reactivate(\stdClass $user): bool {
-        global $CFG;
-
         if (!get_user_preferences(self::PREFERENCE, null, $user->id)) {
             return false;
         }
@@ -120,8 +117,7 @@ class account_suspension {
             return false;
         }
 
-        require_once($CFG->dirroot . '/user/lib.php');
-        user_update_user((object) ['id' => $user->id, 'suspended' => 0], false, true);
+        compat::update_user((object) ['id' => $user->id, 'suspended' => 0], false, true);
         return true;
     }
 }

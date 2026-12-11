@@ -1,5 +1,14 @@
 # Changelog — local_dolibarrsync
 
+## 0.16.1 — 2026-12-11
+
+Vérifié sur Moodle 4.5, 5.1, 5.2 et 5.3 (tests PHPUnit du plugin et essais de bout en bout avec Dolibarr 22, 23 et 24).
+
+- Moodle 5.3 : la tâche d'envoi des identifiants échouait (« Comparisons of text column conditions are not allowed ») ; les comparaisons sur `user_preferences.value` passent par `sql_compare_text()`.
+- Moodle 5.3 : `user_create_user()` et `user_update_user()`, dépréciées, sont remplacées par `\core\user::create_user()` et `update_user()` quand elles existent (classe `\local_dolibarrsync\compat`).
+- `get_enrolment_status` et `get_company_completion_report` : `completion_info::is_enabled()` était appelée avec le cours au lieu d'une activité (avertissement PHP, exception en mode débogage sous Moodle 5.3).
+- Tests compatibles PHPUnit 11 (attributs `CoversClass` / `CoversFunction`).
+
 ## 0.16.0 — 2026-12-11
 
 - Numérotation alignée sur le module Dolibarr `gestionformation` : le plugin et le module portent toujours le même numéro de version, même si l'un des deux n'a pas changé (d'où le passage direct de 0.11.0 à 0.16.0).

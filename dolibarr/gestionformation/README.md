@@ -20,7 +20,7 @@ Module Dolibarr pour les organismes de formation français : catalogue, sessions
 2. Activer le module « Gestion de formations ».
 3. Renseigner la configuration du module (NDA, et pour Moodle : URL, token, puis installer le plugin Moodle téléchargeable depuis la même page).
 
-Prérequis : Dolibarr 18 ou plus récent, PHP 7.4 à 8.4, MySQL/MariaDB ou PostgreSQL.
+Prérequis : Dolibarr 18 ou plus récent (testé jusqu'à 24), PHP 7.4 à 8.4, MySQL/MariaDB ou PostgreSQL.
 
 ## Licence
 
@@ -48,7 +48,7 @@ Dolibarr module for French training organisations: catalogue, sessions, attendan
 2. Enable the "Training management" module.
 3. Fill in the module setup (registration number, and for Moodle: URL, token, then install the Moodle plugin downloadable from the same page).
 
-Requirements: Dolibarr 18 or later, PHP 7.4 to 8.4, MySQL/MariaDB or PostgreSQL.
+Requirements: Dolibarr 18 or later (tested up to 24), PHP 7.4 to 8.4, MySQL/MariaDB or PostgreSQL.
 
 ## Licence
 

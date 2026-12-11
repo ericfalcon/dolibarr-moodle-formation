@@ -420,7 +420,7 @@ if (($action == 'deleteinscription' || $forcelocal) && $user->hasRight('gestionf
                         $errors[] = $langs->trans('MoodleUnenrolOutdatedPlugin');
                     }
                     setEventMessages(null, $errors, 'errors');
-                    header('Location: session_card.php?id=' . $session->id . '&action=askdeletelocal&iid=' . $inscriptiontodelete->id);
+                    header('Location: session_card.php?id=' . $session->id . '&action=askdeletelocal&iid=' . $inscriptiontodelete->id . '&token=' . newToken());
                     exit;
                 }
             }
@@ -544,7 +544,7 @@ foreach ($inscriptions as $insc) {
     }
     print '<td>' . ($bpfparts ? implode(' · ', $bpfparts) : '<span class="opacitymedium">' . $langs->trans('BpfNotSet') . '</span>');
     if ($user->hasRight('gestionformation', 'creer')) {
-        print ' <a href="' . $_SERVER['PHP_SELF'] . '?id=' . $session->id . '&action=editbpf&iid=' . $insc->id . '#bpfform">' . img_edit() . '</a>';
+        print ' <a href="' . $_SERVER['PHP_SELF'] . '?id=' . $session->id . '&action=editbpf&iid=' . $insc->id . '&token=' . newToken() . '#bpfform">' . img_edit() . '</a>';
     }
     print '</td>';
     print '<td class="right">';
