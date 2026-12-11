@@ -23,6 +23,7 @@ defined('MOODLE_INTERNAL') || die();
 global $CFG;
 require_once($CFG->dirroot . '/webservice/tests/helpers.php');
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\local_dolibarrsync\external\enrol_user::class)]
 /**
  * Tests de la fonction externe enrol_user.
  *
@@ -31,7 +32,6 @@ require_once($CFG->dirroot . '/webservice/tests/helpers.php');
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \local_dolibarrsync\external\enrol_user
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(\local_dolibarrsync\external\enrol_user::class)]
 final class enrol_user_test extends \externallib_advanced_testcase {
     /** @var \stdClass */
     private $course;

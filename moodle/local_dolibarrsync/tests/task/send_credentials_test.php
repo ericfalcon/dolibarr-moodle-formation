@@ -16,6 +16,7 @@
 
 namespace local_dolibarrsync\task;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\local_dolibarrsync\task\send_credentials::class)]
 /**
  * Tests de la tâche d'envoi plafonné des identifiants.
  *
@@ -24,7 +25,6 @@ namespace local_dolibarrsync\task;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \local_dolibarrsync\task\send_credentials
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(\local_dolibarrsync\task\send_credentials::class)]
 final class send_credentials_test extends \advanced_testcase {
     /**
      * Crée $count comptes en attente d'identifiants.
