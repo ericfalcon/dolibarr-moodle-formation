@@ -43,6 +43,13 @@ if ($hassiteconfig) {
         1
     ));
 
+    $settings->add(new admin_setting_configcheckbox(
+        'local_dolibarrsync/suspendidleaccounts',
+        get_string('suspendidleaccounts', 'local_dolibarrsync'),
+        get_string('suspendidleaccounts_desc', 'local_dolibarrsync'),
+        0
+    ));
+
     $settings->add(new admin_setting_configtext(
         'local_dolibarrsync/maxemailsperminute',
         get_string('maxemailsperminute', 'local_dolibarrsync'),

@@ -50,6 +50,8 @@ jobs:
         run: |
           zipname=$(php -r 'echo json_decode(file_get_contents("dolibarr/gestionformation/moodle_plugin/version.json"), true)["zip_filename"];')
           release=$(grep -oP "release\s*=\s*'\K[^']+" moodle/local_dolibarrsync/version.php)
+          moduleversion=$(grep -oP "this->version\s*=\s*'\K[^']+" dolibarr/gestionformation/core/modules/modGestionFormation.class.php)
+          test "$release" = "$moduleversion" || { echo "::error::Le plugin Moodle ($release) et le module Dolibarr ($moduleversion) doivent porter le même numéro de version"; exit 1; }
           test "$zipname" = "local_dolibarrsync-$release.zip" || { echo "::error::version.json ($zipname) ne correspond pas à la version du plugin ($release)"; exit 1; }
           build=$(php -r 'echo json_decode(file_get_contents("dolibarr/gestionformation/moodle_plugin/version.json"), true)["build"] ?? "";')
           pluginbuild=$(grep -oP "plugin->version\s*=\s*\K[0-9]+" moodle/local_dolibarrsync/version.php)

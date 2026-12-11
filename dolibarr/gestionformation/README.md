@@ -12,7 +12,7 @@ Module Dolibarr pour les organismes de formation français : catalogue, sessions
 - Attestations d'entrée et de fin de formation (art. L.6353-1 du Code du travail).
 - Bilan pédagogique et financier (cerfa 10443) pré-rempli, y compris la sous-traitance, export CSV.
 - Éditeur LHEO / EDOF intégré pour préparer les offres Mon Compte Formation.
-- Facultatif : synchronisation avec Moodle ou IOMAD (inscriptions, progression, temps de connexion, présence aux classes virtuelles), grâce au plugin Moodle `local_dolibarrsync` fourni avec le module.
+- Facultatif : synchronisation avec Moodle ou IOMAD (inscriptions et désinscriptions, progression, temps de connexion, présence aux classes virtuelles), grâce au plugin Moodle `local_dolibarrsync` fourni avec le module.
 
 ## Installation
 
@@ -40,7 +40,7 @@ Dolibarr module for French training organisations: catalogue, sessions, attendan
 - Entry and completion certificates (French Labour Code art. L.6353-1).
 - Pre-filled annual training report (BPF, cerfa 10443), including subcontracting, CSV export.
 - Embedded LHEO / EDOF editor to prepare Mon Compte Formation offers.
-- Optional: synchronisation with Moodle or IOMAD (enrolments, progress, connection time, attendance at live online sessions), through the Moodle plugin `local_dolibarrsync` shipped with the module.
+- Optional: synchronisation with Moodle or IOMAD (enrolments and unenrolments, progress, connection time, attendance at live online sessions), through the Moodle plugin `local_dolibarrsync` shipped with the module.
 
 ## Installation
 

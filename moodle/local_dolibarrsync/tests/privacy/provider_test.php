@@ -34,6 +34,7 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
 
         $names = array_map(fn($item) => $item->get_name(), $items);
         $this->assertContains(send_credentials::PREFERENCE, $names);
+        $this->assertContains(\local_dolibarrsync\account_suspension::PREFERENCE, $names);
         $this->assertContains('dolibarr', $names);
     }
 
@@ -41,6 +42,7 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
         $this->resetAfterTest();
         $user = $this->getDataGenerator()->create_user();
         set_user_preference(send_credentials::PREFERENCE, 1, $user);
+        set_user_preference(\local_dolibarrsync\account_suspension::PREFERENCE, 1, $user);
 
         provider::export_user_preferences($user->id);
 
@@ -48,6 +50,7 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
         $this->assertTrue($writer->has_any_data());
         $prefs = $writer->get_user_preferences('local_dolibarrsync');
         $this->assertSame(get_string('yes'), $prefs->{send_credentials::PREFERENCE}->value);
+        $this->assertSame(get_string('yes'), $prefs->{\local_dolibarrsync\account_suspension::PREFERENCE}->value);
     }
 
     public function test_export_without_preference_exports_nothing(): void {

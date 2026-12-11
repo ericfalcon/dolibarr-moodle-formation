@@ -18,6 +18,7 @@ dol_include_once('/gestionformation/class/formationsession.class.php');
 dol_include_once('/gestionformation/class/formationinscription.class.php');
 dol_include_once('/gestionformation/class/formationsessionrollover.class.php');
 dol_include_once('/gestionformation/class/moodleapi.class.php');
+dol_include_once('/gestionformation/class/moodleunenroller.class.php');
 dol_include_once('/gestionformation/class/bpfcalculator.class.php');
 require_once DOL_DOCUMENT_ROOT . '/core/class/html.form.class.php';
 require_once DOL_DOCUMENT_ROOT . '/societe/class/societe.class.php';
@@ -309,6 +310,11 @@ if ($action == 'addinscription' && $user->hasRight('gestionformation', 'creer'))
             // le participant recevra ses identifiants (envoi par la tâche
             // planifiée Moodle) ou s'il faut les lui communiquer autrement
             // (réglage désactivé côté Moodle, ex. SSO, ou plugin < 0.10.0).
+            // Compte Moodle suspendu par le plugin faute d'inscription
+            // active (réglage du plugin) : réactivé par cette inscription.
+            if (!empty($enrolresult['accountreactivated'])) {
+                setEventMessages($langs->trans('MoodleAccountReactivated', $inscription->email), null);
+            }
             if (!empty($enrolresult['usercreated'])) {
                 if (!empty($enrolresult['credentialsqueued'])) {
                     setEventMessages($langs->trans('MoodleAccountCreatedCredentialsSent', $inscription->email), null);
@@ -341,11 +347,6 @@ if ($action == 'addinscription' && $user->hasRight('gestionformation', 'creer'))
     } // fin if (!$identityerror)
 }
 
-// Suppression d'une inscription : bloquée si un émargement existe
-// (preuve jamais perdue). Retire UNIQUEMENT l'enregistrement local —
-// ne désinscrit jamais de Moodle automatiquement (aucune fonction de
-// désinscription construite à ce stade ; l'inscription resterait donc
-// active côté Moodle après cette suppression locale).
 // Données BPF d'une inscription (ajustement de la sous-traitance de la
 // session, type de stagiaire, financement, montant, heures).
 if ($action == 'savebpf' && $user->hasRight('gestionformation', 'creer') && GETPOST('iid', 'int')) {
@@ -374,9 +375,19 @@ if ($action == 'savebpf' && $user->hasRight('gestionformation', 'creer') && GETP
     exit;
 }
 
-if ($action == 'deleteinscription' && $user->hasRight('gestionformation', 'creer') && GETPOST('iid', 'int')) {
+// Suppression d'une inscription : bloquée si un émargement existe
+// (preuve jamais perdue). Pour une formation liée à un cours Moodle et un
+// participant inscrit dans Moodle, la désinscription Moodle est faite
+// d'abord (retrait du groupe de la session, suspension de l'inscription
+// au cours s'il ne suit aucune autre session de ce cours) ; si elle
+// échoue, rien n'est supprimé, pour ne jamais laisser un accès Moodle
+// actif sans inscription Dolibarr. L'utilisateur peut alors confirmer
+// une suppression dans Dolibarr seul (action confirm_deletelocal :
+// plugin Moodle pas encore à jour, plateforme injoignable…).
+$forcelocal = $action == 'confirm_deletelocal' && GETPOST('confirm', 'alpha') == 'yes';
+if (($action == 'deleteinscription' || $forcelocal) && $user->hasRight('gestionformation', 'creer') && GETPOST('iid', 'int')) {
     $inscriptiontodelete = new FormationInscription($db);
-    if ($inscriptiontodelete->fetch(GETPOST('iid', 'int')) > 0) {
+    if ($inscriptiontodelete->fetch(GETPOST('iid', 'int')) > 0 && (int) $inscriptiontodelete->fk_session === (int) $session->id) {
         $sqlcheck = 'SELECT COUNT(*) as nb FROM ' . MAIN_DB_PREFIX . 'formation_emargement WHERE fk_inscription = ' . (int) $inscriptiontodelete->id;
         $resqlcheck = $db->query($sqlcheck);
         $nbemargements = $resqlcheck ? (int) $db->fetch_object($resqlcheck)->nb : 0;
@@ -384,11 +395,47 @@ if ($action == 'deleteinscription' && $user->hasRight('gestionformation', 'creer
         if ($nbemargements > 0) {
             setEventMessages($langs->trans('CannotDeleteInscriptionHasEmargements', $nbemargements), null, 'errors');
         } else {
-            $result = $inscriptiontodelete->delete($user);
-            if ($result > 0) {
-                setEventMessages($langs->trans('InscriptionDeleted'), null, 'warnings');
-            } else {
-                setEventMessages($inscriptiontodelete->error, $inscriptiontodelete->errors, 'errors');
+            $moodlemessages = [];
+            $candelete = true;
+            $inmoodle = $formation->hasElearningComponent() && !empty($formation->fk_moodle_course) && !empty($inscriptiontodelete->fk_moodle_userid);
+
+            if ($inmoodle && !$forcelocal) {
+                $unenrol = MoodleUnenroller::unenrol($db, new MoodleApi($db), $inscriptiontodelete, $session, (int) $formation->fk_moodle_course);
+                if ($unenrol['success']) {
+                    if ($unenrol['groupremoved']) {
+                        $moodlemessages[] = $langs->trans('MoodleUnenrolGroupRemoved', $unenrol['groupname']);
+                    }
+                    if ($unenrol['suspended']) {
+                        $moodlemessages[] = $langs->trans('MoodleUnenrolSuspended');
+                    } elseif (!$unenrol['suspend']) {
+                        $moodlemessages[] = $langs->trans('MoodleUnenrolKeptActive');
+                    }
+                    if ($unenrol['accountsuspended']) {
+                        $moodlemessages[] = $langs->trans('MoodleUnenrolAccountSuspended');
+                    }
+                } else {
+                    $candelete = false;
+                    $errors = [$langs->trans('MoodleUnenrolFailed', $unenrol['error'])];
+                    if ($unenrol['outdated']) {
+                        $errors[] = $langs->trans('MoodleUnenrolOutdatedPlugin');
+                    }
+                    setEventMessages(null, $errors, 'errors');
+                    header('Location: session_card.php?id=' . $session->id . '&action=askdeletelocal&iid=' . $inscriptiontodelete->id);
+                    exit;
+                }
+            }
+
+            if ($candelete) {
+                $result = $inscriptiontodelete->delete($user);
+                if ($result > 0) {
+                    if ($inmoodle && $forcelocal) {
+                        setEventMessages($langs->trans('InscriptionDeletedLocalOnly'), null, 'warnings');
+                    } else {
+                        setEventMessages($langs->trans('InscriptionDeleted'), $moodlemessages);
+                    }
+                } else {
+                    setEventMessages($inscriptiontodelete->error, $inscriptiontodelete->errors, 'errors');
+                }
             }
         }
     }
@@ -414,6 +461,20 @@ if ($user->hasRight('gestionformation', 'creer')) {
     $titleactions .= ' <a class="butAction" href="#" onclick="document.getElementById(\'rolloverform\').style.display=\'block\'; window.scrollTo(0, document.body.scrollHeight); return false;">' . $langs->trans('Rollover') . '</a>';
 }
 print load_fiche_titre($session->ref . ' — ' . $formation->label, $titleactions, 'generic');
+
+// Désinscription Moodle en échec : proposer la suppression dans Dolibarr seul.
+if ($action == 'askdeletelocal' && $user->hasRight('gestionformation', 'creer') && GETPOST('iid', 'int')) {
+    $formconfirm = new Form($db);
+    print $formconfirm->formconfirm(
+        $_SERVER['PHP_SELF'] . '?id=' . $session->id . '&iid=' . GETPOST('iid', 'int'),
+        $langs->trans('DeleteInscriptionLocalOnly'),
+        $langs->trans('ConfirmDeleteInscriptionLocalOnly'),
+        'confirm_deletelocal',
+        '',
+        'no',
+        1
+    );
+}
 
 print '<table class="border centpercent">';
 print '<tr><td class="titlefield">' . $langs->trans('Formation') . '</td><td><a href="card.php?id=' . $formation->id . '">' . dol_escape_htmltag($formation->ref) . ' — ' . dol_escape_htmltag($formation->label) . '</a></td></tr>';

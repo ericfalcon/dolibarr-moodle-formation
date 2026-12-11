@@ -44,7 +44,7 @@ class get_platform_capabilities extends \core_external\external_api {
 
         $hasiomad = file_exists($CFG->dirroot . '/local/iomad/lib.php');
 
-        $features = ['catalog', 'enrol_with_dates', 'group_autocreate', 'completion_status'];
+        $features = ['catalog', 'enrol_with_dates', 'group_autocreate', 'completion_status', 'unenrol'];
         if ($hasiomad) {
             $features[] = 'company_mapping';
             $features[] = 'license_pool';
