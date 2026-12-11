@@ -9,16 +9,22 @@
  * Usage CLI : php scripts/send_reminders.php
  */
 
-$sapicli = true;
+// Ligne de commande uniquement : jamais exécutable depuis le navigateur.
+if (PHP_SAPI !== 'cli') {
+    http_response_code(403);
+    exit;
+}
+
 $res = 0;
 for ($i = 2; $i <= 4 && !$res; $i++) {
-    $trypath = dirname(__FILE__) . str_repeat('/..', $i) . '/main.inc.php';
+    $trypath = dirname(__FILE__) . str_repeat('/..', $i) . '/master.inc.php';
     if (file_exists($trypath)) {
         $res = include $trypath;
     }
 }
 if (!$res) {
-    die("Impossible de charger main.inc.php\n");
+    fwrite(STDERR, "Impossible de charger master.inc.php\n");
+    exit(1);
 }
 
 dol_include_once('/gestionformation/core/class/cronjobs.class.php');

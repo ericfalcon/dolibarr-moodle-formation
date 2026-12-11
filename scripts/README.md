@@ -4,7 +4,7 @@ Deux scripts distincts, car les deux composants du monorepo s'installent différ
 
 ## `build_dolibarr_module.sh`
 
-Génère `dist/gestionformation-x.y.z.zip`, au format exact attendu par le
+Génère `dist/module_gestionformation-x.y.z.zip`, au format exact attendu par le
 déployeur de modules Dolibarr (`nomdumodule-x[.y.z].zip`, avec le dossier
 `gestionformation/` à la racine de l'archive).
 
@@ -15,7 +15,7 @@ Dolibarr rejettera le nom de fichier et la structure.
 
 ```bash
 ./scripts/build_dolibarr_module.sh
-# -> dist/gestionformation-0.9.0.zip
+# -> dist/module_gestionformation-0.15.0.zip
 ```
 
 Installation : Dolibarr → Configuration → Modules/Applications →

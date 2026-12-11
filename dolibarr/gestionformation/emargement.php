@@ -303,20 +303,15 @@ if ($seance->type_seance == 'distanciel_synchrone') {
     print '<a class="button" href="' . gestionformation_url('emargement_pdf.php') . '?seance=' . $seance->id . '" target="_blank" rel="noopener">' . img_picto('', 'pdf') . ' ' . $langs->trans('EmargementPdfButton') . '</a>';
     print '</div>';
 
-    // Liens personnels d'émargement self-service, avec QR code rendu
-    // ENTIÈREMENT côté navigateur (bibliothèque JS chargée depuis un
-    // CDN, mais le lien personnel — donc le token — ne quitte jamais
-    // le navigateur du formateur : contrairement à un service externe
-    // de génération de QR, aucune donnée personnelle n'est transmise
-    // à un tiers). Le lien texte reste affiché en repli fiable si le
-    // rendu JS échoue pour une raison ou une autre (jamais testé en
-    // conditions réelles avant ce déploiement — vérifier que le QR
-    // scanne correctement avec un téléphone).
+    // Liens personnels d'émargement self-service, avec leur QR code
+    // généré sur le serveur par TCPDF (fourni avec Dolibarr) : le lien
+    // personnel, donc le token, n'est transmis à aucun service tiers.
+    // Le lien texte reste affiché pour le copier ou l'envoyer.
     if ($user->hasRight('gestionformation', 'creer')) {
         print '<details style="margin-top: 10px;" open><summary style="cursor:pointer;">' . $langs->trans('ShowSelfCheckinLinks') . '</summary>';
         print '<p class="opacitymedium">' . $langs->trans('SelfCheckinLinksHelp', 30) . '</p>';
 
-        print '<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>';
+        require_once TCPDF_PATH . 'tcpdf_barcodes_2d.php';
 
         print '<form method="POST" action="' . $_SERVER['PHP_SELF'] . '?id=' . $seance->id . '">';
         print '<input type="hidden" name="token" value="' . newToken() . '">';
@@ -336,23 +331,14 @@ if ($seance->type_seance == 'distanciel_synchrone') {
             $hasrowstosend = true;
             $tokenvalue = $insctoken->getOrCreateToken($user);
             $selflink = $baseurl . '?seance=' . $seance->id . '&token=' . urlencode($tokenvalue);
-            $qrdivid = 'qr_' . $insctoken->id;
 
             print '<tr class="oddeven">';
             print '<td class="center"><input type="checkbox" name="send[]" value="' . $insctoken->id . '"' . (empty($insctoken->email) ? ' disabled title="' . $langs->trans('NoEmail') . '"' : '') . '></td>';
             print '<td>' . dol_escape_htmltag($insctoken->lastname) . '</td><td>' . dol_escape_htmltag($insctoken->firstname) . '</td>';
             print '<td><input type="text" readonly value="' . dol_escape_htmltag($selflink) . '" class="minwidth300" onclick="this.select();"></td>';
-            print '<td><div id="' . $qrdivid . '" style="width:80px;height:80px;"></div></td>';
+            $qrcode = new TCPDF2DBarcode($selflink, 'QRCODE,M');
+            print '<td><img src="data:image/svg+xml;base64,' . base64_encode($qrcode->getBarcodeSVGcode(3, 3, 'black')) . '" alt="QR" style="width:96px;height:96px;background:#fff;"></td>';
             print '</tr>';
-
-            print '<script>
-            if (typeof QRCode !== "undefined") {
-                new QRCode(document.getElementById("' . $qrdivid . '"), {
-                    text: ' . json_encode($selflink) . ',
-                    width: 80, height: 80
-                });
-            }
-            </script>';
         }
         print '</table>';
 

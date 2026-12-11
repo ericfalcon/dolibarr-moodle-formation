@@ -47,7 +47,7 @@ Chaque push sur `main` et chaque pull request lancent [GitHub Actions](.github/w
 
 | Tâche | Contenu |
 |---|---|
-| Dolibarr (PHP 7.4, 8.1, 8.3, 8.4) | syntaxe PHP du module, tests unitaires `tests/dolibarr` (limiteur d'emails, créneau d'émargement, client `MoodleApi`, BPF, éditeur LHEO) |
+| Dolibarr (PHP 7.4, 8.1, 8.3, 8.4) | syntaxe PHP du module, tests unitaires `tests/dolibarr` (limiteur d'emails, créneau d'émargement, client `MoodleApi`, BPF, éditeur LHEO, fichiers de langue fr_FR / en_US) |
 | Empaquetage | construction des deux zips, vérification que le zip Moodle embarqué correspond aux sources |
 | Moodle 4.5 (PHP 8.1, 8.3) | `moodle-plugin-ci` : syntaxe, norme de codage Moodle, PHPDoc, validation, tests PHPUnit du plugin |
 
@@ -59,14 +59,16 @@ composer install && vendor/bin/phpunit          # tests du module Dolibarr
 
 Les tests du plugin Moodle (`moodle/local_dolibarrsync/tests`) s'exécutent dans une instance Moodle de test (voir la [documentation PHPUnit de Moodle](https://moodledev.io/general/development/tools/phpunit)).
 
-Compatibilité : plugin Moodle **4.2 ou plus récent** (testé sur 4.5 LTS), module Dolibarr PHP 7.4 à 8.4.
+Compatibilité : plugin Moodle **4.2 ou plus récent** (testé sur 4.5 LTS), module Dolibarr **18 ou plus récent** (testé sur 18 et 21), PHP 7.4 à 8.4.
+
+Diffusion du module sur DoliStore : voir [`docs/dolistore/fiche.md`](docs/dolistore/fiche.md).
 
 ### Build
 
 Deux scripts d'empaquetage, voir [`scripts/README.md`](./scripts/README.md) — **ne jamais utiliser le "Download ZIP" de GitHub pour installer**, il zippe tout le monorepo et casse la structure attendue par les deux plateformes.
 
 ```bash
-./scripts/build_dolibarr_module.sh   # -> dist/gestionformation-x.y.z.zip
+./scripts/build_dolibarr_module.sh   # -> dist/module_gestionformation-x.y.z.zip
 ./scripts/build_moodle_plugin.sh     # -> dist/local_dolibarrsync-x.y.z.zip
 ```
 

@@ -1,6 +1,8 @@
 # Fichier de langue français du module gestionformation
 # Format Dolibarr : Clef=Valeur (une par ligne, PAS du PHP)
 
+Module193066Name=Gestion de formations
+Module193066Desc=Formations (présentiel, distanciel, mixte), sessions, émargement et synchronisation Moodle/IOMAD, pour les organismes de formation
 GestionFormation=Gestion de formations
 GestionFormationDescription=Catalogue de formations (présentiel, distanciel, mixte), sessions, séances, inscriptions et synchronisation Moodle/IOMAD
 
@@ -23,7 +25,7 @@ TokenStep1=Sur Moodle : Administration du site -> Serveur -> Services web -> Act
 TokenStep2=Toujours dans Serveur -> Services web -> Gérer les protocoles -> activer le protocole REST
 TokenStep3=Créer un compte utilisateur dédié (ex. "dolibarr_sync"), sans droit administrateur, avec un mot de passe robuste
 TokenStep3b=Créer un rôle personnalisé (Administration du site -> Utilisateurs -> Permissions -> Définir les rôles -> Ajouter un rôle), contexte "Système", avec les capacités : moodle/course:view, enrol/manual:enrol, report/completion:view, moodle/course:managegroups. ATTENTION sur IOMAD : ne pas confondre avec "local/report_completion:view" (rapport IOMAD, nom très proche) — utiliser le filtre "report/completion" (avec le slash) pour trouver la bonne capacité, listée sous la section "Achèvement de cours". Puis attribuer le rôle au compte dédié via Attribuer des rôles système.
-TokenStep4=Administration du site -> Serveur -> Services web -> Services externes -> Ajouter -> créer un service nommé "Dolibarr Sync Service", en y ajoutant uniquement les 4 fonctions local_dolibarrsync_*
+TokenStep4=Administration du site -> Serveur -> Services web -> Services externes -> Ajouter -> créer un service nommé "Dolibarr Sync Service", en y ajoutant les fonctions local_dolibarrsync_*
 TokenStep5=Administration du site -> Serveur -> Services web -> Gérer les tokens -> Ajouter -> sélectionner l'utilisateur dédié et le service "Dolibarr Sync Service"
 TokenStep6=Copier le token généré (chaîne longue affichée une seule fois) et le coller ci-dessus dans le champ Token, puis Enregistrer
 TokenStep7=Cliquer sur "Tester la connexion" ci-dessus : le résultat doit afficher la version de Moodle et si IOMAD est détecté
@@ -128,7 +130,6 @@ MethodeManuelFormateur=Manuel (formateur)
 MethodeQrcode=QR code
 MethodeDistancielLog=Log Moodle
 SaveEmargement=Enregistrer l'émargement
-Session=Session
 SessionFull=Effectif maximum atteint (%s places) — inscription refusée
 
 DebugTitle=Détail du dernier rafraîchissement Moodle :
@@ -147,7 +148,7 @@ Events=événements
 SingleEventNoTime=connexion ponctuelle, durée non mesurable
 
 ShowSelfCheckinLinks=Afficher les liens d'émargement personnels (self-service)
-SelfCheckinLinksHelp=Chaque participant peut confirmer sa présence lui-même via son lien personnel, valable ± %s minutes autour du créneau de la séance. Copier-coller ce lien pour générer un QR code avec l'outil de votre choix, si besoin.
+SelfCheckinLinksHelp=Chaque participant peut confirmer sa présence lui-même via son lien personnel, valable ± %s minutes autour du créneau de la séance. Le participant scanne son QR code avec son téléphone, ou reçoit son lien par email.
 QrLinkInvalid=Ce lien n'est pas valide.
 QrOutsideWindow=Ce lien n'est pas actif en dehors du créneau de la séance.
 QrWindowInfo=Émargement possible du %s au %s.
@@ -188,7 +189,6 @@ CompanyShortname=Nom court
 City=Ville
 CompanyLinked=Tiers rattaché à l'entreprise
 SearchThirdParty=Rechercher un tiers par nom
-Search=Rechercher
 Reset=Réinitialiser
 Unlink=Délier
 ConfirmUnlink=Confirmer la déliaison ? Le rattachement Dolibarr sera retiré, l'entreprise IOMAD elle-même ne sera pas modifiée.
@@ -293,6 +293,7 @@ AttestationResultatNon_atteints=Objectifs non atteints
 AttestationResultatNonrenseigne=non renseigné
 
 AttestationEntreeEmailSubject=Attestation d'entrée en formation — %s
+AttestationFinEmailSubject=Attestation de fin de formation — %s
 AttestationEmailBody=Bonjour %s,<br><br>Veuillez trouver ci-joint votre attestation concernant la formation "%s".
 
 NdaLabel=Numéro de déclaration d'activité (NDA)
