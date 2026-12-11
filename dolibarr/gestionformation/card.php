@@ -10,6 +10,7 @@ $gf_levels = 1;
 require __DIR__ . '/inc/bootstrap.php';
 
 dol_include_once('/gestionformation/class/formation.class.php');
+dol_include_once('/gestionformation/class/bpfcalculator.class.php');
 
 global $db, $langs, $user, $conf;
 
@@ -31,6 +32,22 @@ if ($id > 0) {
     }
 }
 
+/**
+ * Champs BPF de la formation (durée en heures, objectif, spécialité NSF).
+ *
+ * @param Formation $object Formation à compléter depuis le formulaire
+ * @return void
+ */
+function gestionformation_read_bpf_fields(Formation $object)
+{
+    $heures = str_replace(',', '.', GETPOST('duree_heures', 'alphanohtml'));
+    $object->duree_heures = is_numeric($heures) ? (float) $heures : null;
+    $objectif = GETPOST('bpf_objectif', 'aZ09');
+    $object->bpf_objectif = in_array($objectif, BpfCalculator::OBJECTIFS, true) ? $objectif : null;
+    $object->nsf_code = GETPOST('nsf_code', 'alphanohtml') ?: null;
+    $object->nsf_libelle = GETPOST('nsf_libelle', 'alphanohtml') ?: null;
+}
+
 // Création
 if ($action == 'add' && $user->hasRight('gestionformation', 'creer')) {
     $object->ref = GETPOST('ref', 'alpha');
@@ -42,6 +59,7 @@ if ($action == 'add' && $user->hasRight('gestionformation', 'creer')) {
         ? GETPOST('fk_moodle_course', 'int') : null;
     $object->description = GETPOST('description', 'restricthtml');
     $object->duree = GETPOST('duree', 'alpha');
+    gestionformation_read_bpf_fields($object);
     $object->statut = 1;
 
     $result = $object->create($user);
@@ -64,6 +82,7 @@ if ($action == 'update' && $user->hasRight('gestionformation', 'creer')) {
         ? GETPOST('fk_moodle_course', 'int') : null;
     $object->description = GETPOST('description', 'restricthtml');
     $object->duree = GETPOST('duree', 'alpha');
+    gestionformation_read_bpf_fields($object);
 
     $result = $object->update($user);
     if ($result > 0) {
@@ -173,6 +192,16 @@ if ($action == 'create' || $action == 'edit') {
     print '</tr>';
 
     print '<tr><td>' . $langs->trans('Duree') . '</td><td><input type="text" name="duree" value="' . ($isedit ? dol_escape_htmltag($object->duree) : '') . '"></td></tr>';
+    print '<tr><td>' . $langs->trans('DureeHeures') . '</td><td><input type="number" step="0.5" min="0" name="duree_heures" class="width75" value="' . ($isedit && $object->duree_heures !== null ? (float) $object->duree_heures : '') . '"> <span class="opacitymedium">' . $langs->trans('DureeHeuresHelp') . '</span></td></tr>';
+    print '<tr><td>' . $langs->trans('BpfObjectif') . '</td><td><select name="bpf_objectif"><option value="">&nbsp;</option>';
+    foreach (BpfCalculator::OBJECTIFS as $code) {
+        print '<option value="' . $code . '"' . ($isedit && $object->bpf_objectif === $code ? ' selected' : '') . '>' . $langs->trans('BpfObjectif_' . $code) . '</option>';
+    }
+    print '</select></td></tr>';
+    print '<tr><td>' . $langs->trans('NsfSpecialite') . '</td><td>';
+    print '<input type="text" name="nsf_code" class="width75" maxlength="8" placeholder="326" value="' . ($isedit ? dol_escape_htmltag($object->nsf_code) : '') . '"> ';
+    print '<input type="text" name="nsf_libelle" class="minwidth300" maxlength="128" placeholder="' . dol_escape_htmltag($langs->trans('NsfLibellePlaceholder')) . '" value="' . ($isedit ? dol_escape_htmltag($object->nsf_libelle) : '') . '">';
+    print '</td></tr>';
     print '<tr><td>' . $langs->trans('Description') . '</td><td><textarea name="description" class="centpercent" rows="4">' . ($isedit ? dol_escape_htmltag($object->description) : '') . '</textarea></td></tr>';
 
     print '</table>';
@@ -222,7 +251,10 @@ if ($action == 'create' || $action == 'edit') {
     }
     print '</td></tr>';
 
-    print '<tr><td>' . $langs->trans('Duree') . '</td><td>' . dol_escape_htmltag($object->duree) . '</td></tr>';
+    print '<tr><td>' . $langs->trans('Duree') . '</td><td>' . dol_escape_htmltag($object->duree)
+        . ($object->duree_heures !== null && $object->duree_heures !== '' ? ' <span class="opacitymedium">(' . price2num($object->duree_heures) . ' h)</span>' : '') . '</td></tr>';
+    print '<tr><td>' . $langs->trans('BpfObjectif') . '</td><td>' . ($object->bpf_objectif ? $langs->trans('BpfObjectif_' . $object->bpf_objectif) : '<span class="opacitymedium">' . $langs->trans('BpfNotSet') . '</span>') . '</td></tr>';
+    print '<tr><td>' . $langs->trans('NsfSpecialite') . '</td><td>' . ($object->nsf_code ? dol_escape_htmltag($object->nsf_code . ' — ' . $object->nsf_libelle) : '<span class="opacitymedium">' . $langs->trans('BpfNotSet') . '</span>') . '</td></tr>';
     print '<tr><td>' . $langs->trans('Description') . '</td><td>' . dol_htmlentitiesbr($object->description) . '</td></tr>';
 
     print '<tr><td>' . $langs->trans('Product') . '</td><td>';

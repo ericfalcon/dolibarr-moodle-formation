@@ -44,4 +44,9 @@ function dol_trunc($string, $size = 40, $trunc = 'right', $stringencoding = 'UTF
     return mb_substr((string) $string, 0, $size, $stringencoding);
 }
 
+function getEntity($element, $shared = 1)
+{
+    return '1';
+}
+
 require_once __DIR__ . '/FakeDoliDB.php';

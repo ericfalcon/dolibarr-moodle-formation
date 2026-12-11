@@ -16,6 +16,9 @@ require __DIR__ . '/inc/bootstrap.php';
 
 dol_include_once('/gestionformation/class/formation.class.php');
 dol_include_once('/gestionformation/class/formationsession.class.php');
+dol_include_once('/gestionformation/class/bpfcalculator.class.php');
+require_once DOL_DOCUMENT_ROOT . '/core/class/html.form.class.php';
+require_once DOL_DOCUMENT_ROOT . '/societe/class/societe.class.php';
 
 global $db, $langs, $user, $conf;
 
@@ -35,6 +38,24 @@ if ($formation->fetch($fk_formation) <= 0) {
     exit;
 }
 
+/**
+ * Sous-traitance (BPF) depuis le formulaire de session. Le tiers et le
+ * montant ne sont gardés que pour le type d'activité qui les utilise.
+ *
+ * @param FormationSession $session Session à compléter
+ * @return void
+ */
+function gestionformation_read_session_bpf(FormationSession $session)
+{
+    $activite = GETPOST('bpf_activite', 'aZ09');
+    $session->bpf_activite = in_array($activite, BpfCalculator::ACTIVITES, true) ? $activite : BpfCalculator::ACTIVITE_PROPRE;
+    $session->fk_soc_donneur_ordre = $session->bpf_activite === BpfCalculator::ACTIVITE_RECUE ? (GETPOST('fk_soc_donneur_ordre', 'int') > 0 ? GETPOST('fk_soc_donneur_ordre', 'int') : null) : null;
+    $isdonnee = $session->bpf_activite === BpfCalculator::ACTIVITE_DONNEE;
+    $session->fk_soc_soustraitant = $isdonnee && GETPOST('fk_soc_soustraitant', 'int') > 0 ? GETPOST('fk_soc_soustraitant', 'int') : null;
+    $montant = price2num(GETPOST('montant_soustraitance_ht', 'alphanohtml'));
+    $session->montant_soustraitance_ht = $isdonnee && $montant !== '' ? (float) $montant : null;
+}
+
 // Création d'une session.
 if ($action == 'add' && $user->hasRight('gestionformation', 'creer')) {
     $session = new FormationSession($db);
@@ -44,6 +65,7 @@ if ($action == 'add' && $user->hasRight('gestionformation', 'creer')) {
     $session->date_fin_globale = GETPOST('date_fin_globale', 'alpha') ? dol_stringtotime(GETPOST('date_fin_globale', 'alpha')) : null;
     $session->moodle_group_name = $formation->hasElearningComponent() ? GETPOST('moodle_group_name', 'alpha') : null;
     $session->effectif_max = GETPOST('effectif_max', 'int') ?: null;
+    gestionformation_read_session_bpf($session);
     $session->statut = 1;
 
     $result = $session->create($user);
@@ -65,6 +87,7 @@ if ($action == 'update' && $user->hasRight('gestionformation', 'creer')) {
         $session->date_fin_globale = GETPOST('date_fin_globale', 'alpha') ? dol_stringtotime(GETPOST('date_fin_globale', 'alpha')) : null;
         $session->moodle_group_name = $formation->hasElearningComponent() ? GETPOST('moodle_group_name', 'alpha') : null;
         $session->effectif_max = GETPOST('effectif_max', 'int') ?: null;
+        gestionformation_read_session_bpf($session);
 
         $result = $session->update($user);
         if ($result > 0) {
@@ -132,11 +155,12 @@ if ($action != 'create' && $action != 'edit') {
     print '<td>' . $langs->trans('DateEnd') . '</td>';
     print '<td>' . $langs->trans('GroupName') . '</td>';
     print '<td class="right">' . $langs->trans('MaxAttendees') . '</td>';
+    print '<td>' . $langs->trans('BpfActivite') . '</td>';
     print '<td class="right"></td>';
     print '</tr>';
 
     if (empty($sessions)) {
-        print '<tr><td colspan="6" class="opacitymedium">' . $langs->trans('NoRecordFound') . '</td></tr>';
+        print '<tr><td colspan="7" class="opacitymedium">' . $langs->trans('NoRecordFound') . '</td></tr>';
     }
 
     foreach ($sessions as $s) {
@@ -146,6 +170,7 @@ if ($action != 'create' && $action != 'edit') {
         print '<td>' . ($s->date_fin_globale ? dol_print_date($s->date_fin_globale, 'day') : '') . '</td>';
         print '<td>' . dol_escape_htmltag($s->moodle_group_name) . '</td>';
         print '<td class="right">' . ($s->effectif_max ?: '') . '</td>';
+        print '<td>' . $langs->trans('BpfActivite_' . ($s->bpf_activite ?: 'propre')) . '</td>';
         print '<td class="right">';
         print '<a class="button smallpaddingimp" href="session_card.php?id=' . $s->id . '">' . $langs->trans('ViewButton') . '</a> ';
         print '<a class="button smallpaddingimp" href="' . $_SERVER['PHP_SELF'] . '?id=' . $fk_formation . '&action=edit&sid=' . $s->id . '">' . $langs->trans('Modify') . '</a> ';
@@ -186,7 +211,33 @@ if ($action != 'create' && $action != 'edit') {
     }
 
     print '<tr><td>' . $langs->trans('MaxAttendees') . '</td><td><input type="number" name="effectif_max" value="' . ($isedit ? (int) $editobj->effectif_max : '') . '"></td></tr>';
+
+    // Sous-traitance (BPF).
+    $form = new Form($db);
+    $curactivite = $isedit && $editobj->bpf_activite ? $editobj->bpf_activite : BpfCalculator::ACTIVITE_PROPRE;
+    print '<tr><td>' . $langs->trans('BpfActivite') . '</td><td><select name="bpf_activite" id="bpf_activite">';
+    foreach (BpfCalculator::ACTIVITES as $code) {
+        print '<option value="' . $code . '"' . ($curactivite === $code ? ' selected' : '') . '>' . $langs->trans('BpfActivite_' . $code) . '</option>';
+    }
+    print '</select><br><span class="opacitymedium small">' . $langs->trans('BpfActiviteHelp') . '</span></td></tr>';
+    print '<tr class="gf-bpf-recue"><td>' . $langs->trans('BpfDonneurOrdre') . '</td><td>'
+        . $form->select_company($isedit ? $editobj->fk_soc_donneur_ordre : '', 'fk_soc_donneur_ordre', '', 1) . '</td></tr>';
+    print '<tr class="gf-bpf-donnee"><td>' . $langs->trans('BpfSousTraitant') . '</td><td>'
+        . $form->select_company($isedit ? $editobj->fk_soc_soustraitant : '', 'fk_soc_soustraitant', '', 1) . '</td></tr>';
+    print '<tr class="gf-bpf-donnee"><td>' . $langs->trans('BpfMontantSousTraitance') . '</td><td><input type="text" name="montant_soustraitance_ht" class="width100" value="'
+        . ($isedit && $editobj->montant_soustraitance_ht !== null && $editobj->montant_soustraitance_ht !== '' ? price2num($editobj->montant_soustraitance_ht) : '') . '"> ' . $langs->trans('HT') . '</td></tr>';
     print '</table>';
+    print '<script>
+    (function () {
+        var sel = document.getElementById("bpf_activite");
+        function sync() {
+            document.querySelectorAll(".gf-bpf-recue").forEach(function (r) { r.style.display = sel.value === "soustraitance_recue" ? "" : "none"; });
+            document.querySelectorAll(".gf-bpf-donnee").forEach(function (r) { r.style.display = sel.value === "soustraitance_donnee" ? "" : "none"; });
+        }
+        sel.addEventListener("change", sync);
+        sync();
+    })();
+    </script>';
 
     print '<div class="center"><br><input type="submit" class="button button-save" value="' . $langs->trans($isedit ? 'Save' : 'Create') . '"></div>';
     print '</form>';

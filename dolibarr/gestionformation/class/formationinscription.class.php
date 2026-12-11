@@ -76,6 +76,30 @@ class FormationInscription extends CommonObject
             'visible' => 0, 'notnull' => 0, 'index' => 1, 'position' => 90,
             'help' => 'Utilisé pour le lien d\'émargement self-service (QR code)',
         ],
+        'bpf_activite' => [
+            'type' => 'varchar(24)', 'label' => 'BpfActivite', 'enabled' => 1,
+            'visible' => 0, 'notnull' => 0, 'position' => 90,
+        ],
+        'fk_soc_donneur_ordre' => [
+            'type' => 'integer:Societe:societe/class/societe.class.php', 'label' => 'BpfDonneurOrdre', 'enabled' => 1,
+            'visible' => 0, 'notnull' => 0, 'position' => 91,
+        ],
+        'bpf_type_stagiaire' => [
+            'type' => 'varchar(24)', 'label' => 'BpfTypeStagiaire', 'enabled' => 1,
+            'visible' => 0, 'notnull' => 0, 'position' => 92,
+        ],
+        'bpf_financement' => [
+            'type' => 'varchar(32)', 'label' => 'BpfFinancement', 'enabled' => 1,
+            'visible' => 0, 'notnull' => 0, 'position' => 93,
+        ],
+        'montant_ht' => [
+            'type' => 'price', 'label' => 'BpfMontantHt', 'enabled' => 1,
+            'visible' => 0, 'notnull' => 0, 'position' => 94,
+        ],
+        'heures_realisees' => [
+            'type' => 'double(8,2)', 'label' => 'HeuresRealisees', 'enabled' => 1,
+            'visible' => 0, 'notnull' => 0, 'position' => 95,
+        ],
         'date_creation' => [
             'type' => 'datetime', 'label' => 'DateCreation', 'enabled' => 1,
             'visible' => -2, 'notnull' => 1, 'position' => 500,
@@ -103,6 +127,12 @@ class FormationInscription extends CommonObject
     public $attestation_entree_envoyee;
     public $attestation_fin_envoyee;
     public $token;
+    public $bpf_activite;
+    public $fk_soc_donneur_ordre;
+    public $bpf_type_stagiaire;
+    public $bpf_financement;
+    public $montant_ht;
+    public $heures_realisees;
     public $date_creation;
     public $tms;
     public $fk_user_creat;

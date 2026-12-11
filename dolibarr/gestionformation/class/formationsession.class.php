@@ -51,6 +51,22 @@ class FormationSession extends CommonObject
             'type' => 'integer', 'label' => 'MaxAttendees', 'enabled' => 1,
             'visible' => 1, 'notnull' => 0, 'position' => 70,
         ],
+        'bpf_activite' => [
+            'type' => 'varchar(24)', 'label' => 'BpfActivite', 'enabled' => 1,
+            'visible' => 0, 'notnull' => 1, 'default' => 'propre', 'position' => 80,
+        ],
+        'fk_soc_donneur_ordre' => [
+            'type' => 'integer:Societe:societe/class/societe.class.php', 'label' => 'BpfDonneurOrdre', 'enabled' => 1,
+            'visible' => 0, 'notnull' => 0, 'position' => 81,
+        ],
+        'fk_soc_soustraitant' => [
+            'type' => 'integer:Societe:societe/class/societe.class.php', 'label' => 'BpfSousTraitant', 'enabled' => 1,
+            'visible' => 0, 'notnull' => 0, 'position' => 82,
+        ],
+        'montant_soustraitance_ht' => [
+            'type' => 'price', 'label' => 'BpfMontantSousTraitance', 'enabled' => 1,
+            'visible' => 0, 'notnull' => 0, 'position' => 83,
+        ],
         'date_creation' => [
             'type' => 'datetime', 'label' => 'DateCreation', 'enabled' => 1,
             'visible' => -2, 'notnull' => 1, 'position' => 500,
@@ -83,6 +99,10 @@ class FormationSession extends CommonObject
     public $fk_moodle_group;
     public $moodle_group_name;
     public $effectif_max;
+    public $bpf_activite;
+    public $fk_soc_donneur_ordre;
+    public $fk_soc_soustraitant;
+    public $montant_soustraitance_ht;
     public $date_creation;
     public $tms;
     public $fk_user_creat;
@@ -97,6 +117,9 @@ class FormationSession extends CommonObject
     public function create(User $user, $notrigger = 0)
     {
         $this->date_creation = dol_now();
+        if (empty($this->bpf_activite)) {
+            $this->bpf_activite = 'propre';
+        }
         return $this->createCommon($user, $notrigger);
     }
 

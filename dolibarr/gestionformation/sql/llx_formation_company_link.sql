@@ -7,7 +7,7 @@ CREATE TABLE llx_formation_company_link (
     fk_soc             INTEGER   NOT NULL,
     fk_iomad_companyid INTEGER   NOT NULL,
     company_shortname  VARCHAR(255) DEFAULT NULL,
-    statut             ENUM('actif','a_suspendre','suspendu','a_supprimer') NOT NULL DEFAULT 'actif',
+    statut             VARCHAR(16) NOT NULL DEFAULT 'actif',
     date_creation      DATETIME  NOT NULL,
     tms                TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     fk_user_creat      INTEGER   NOT NULL

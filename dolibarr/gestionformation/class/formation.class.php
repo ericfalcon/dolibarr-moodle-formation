@@ -67,6 +67,22 @@ class Formation extends CommonObject
             'type' => 'varchar(64)', 'label' => 'Duree', 'enabled' => 1,
             'visible' => 1, 'notnull' => 0, 'position' => 70,
         ],
+        'duree_heures' => [
+            'type' => 'double(8,2)', 'label' => 'DureeHeures', 'enabled' => 1,
+            'visible' => 0, 'notnull' => 0, 'position' => 95,
+        ],
+        'bpf_objectif' => [
+            'type' => 'varchar(32)', 'label' => 'BpfObjectif', 'enabled' => 1,
+            'visible' => 0, 'notnull' => 0, 'position' => 96,
+        ],
+        'nsf_code' => [
+            'type' => 'varchar(8)', 'label' => 'NsfCode', 'enabled' => 1,
+            'visible' => 0, 'notnull' => 0, 'position' => 97,
+        ],
+        'nsf_libelle' => [
+            'type' => 'varchar(128)', 'label' => 'NsfLibelle', 'enabled' => 1,
+            'visible' => 0, 'notnull' => 0, 'position' => 98,
+        ],
         'date_creation' => [
             'type' => 'datetime', 'label' => 'DateCreation', 'enabled' => 1,
             'visible' => -2, 'notnull' => 1, 'position' => 500,
@@ -99,6 +115,10 @@ class Formation extends CommonObject
     public $fk_moodle_course;
     public $description;
     public $duree;
+    public $duree_heures;
+    public $bpf_objectif;
+    public $nsf_code;
+    public $nsf_libelle;
     public $date_creation;
     public $tms;
     public $fk_user_creat;
