@@ -114,7 +114,7 @@ class MoodleUnenrollerTest extends TestCase
     {
         [$s1] = $this->fixture();
         $id = $this->inscription($s1, 'jeanne@example.com');
-        $api = new FakeUnenrolApi(['success' => true, 'userid' => 7, 'groupremoved' => true, 'suspended' => true, 'message' => 'ok']);
+        $api = new FakeUnenrolApi(['success' => true, 'userid' => 7, 'groupremoved' => true, 'suspended' => true, 'accountsuspended' => true, 'message' => 'ok']);
 
         $out = MoodleUnenroller::unenrol($this->db, $api, (object) ['id' => $id, 'email' => 'jeanne@example.com', 'fk_moodle_userid' => 7],
             (object) ['id' => $s1, 'ref' => 'S1', 'moodle_group_name' => ''], 12);
@@ -123,6 +123,7 @@ class MoodleUnenrollerTest extends TestCase
         $this->assertTrue($out['success']);
         $this->assertTrue($out['groupremoved']);
         $this->assertTrue($out['suspended']);
+        $this->assertTrue($out['accountsuspended']);
     }
 
     public function testUnenrolKeepsCourseAccessWhenAnotherSessionIsActive(): void
@@ -139,6 +140,7 @@ class MoodleUnenrollerTest extends TestCase
         $this->assertSame('Groupe S1', $api->lastcall['groupname']);
         $this->assertTrue($out['success']);
         $this->assertFalse($out['suspend']);
+        $this->assertFalse($out['accountsuspended']);
     }
 
     public function testUnenrolReportsErrors(): void

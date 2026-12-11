@@ -136,6 +136,81 @@ final class unenrol_user_test extends \externallib_advanced_testcase {
         $this->assertTrue(groups_is_member($this->group->id, $this->user->id));
     }
 
+    public function test_enrol_user_reactivates_suspended_enrolment(): void {
+        $this->call('jeanne.martin@example.com');
+        $this->assertSame(ENROL_USER_SUSPENDED, $this->enrolment_status());
+
+        $enrol = enrol_user::execute($this->course->id, 'jeanne.martin@example.com', 'Jeanne', 'Martin', 'Session_B');
+
+        $this->assertTrue($enrol['success']);
+        $this->assertSame(ENROL_USER_ACTIVE, $this->enrolment_status());
+        $this->assertTrue(groups_is_member($enrol['groupid'], $this->user->id));
+    }
+
+    public function test_account_not_suspended_by_default(): void {
+        $result = $this->call('jeanne.martin@example.com');
+
+        $this->assertTrue($result['suspended']);
+        $this->assertFalse($result['accountsuspended']);
+        $this->assertEquals(0, \core_user::get_user($this->user->id)->suspended);
+    }
+
+    public function test_idle_account_is_suspended_then_reactivated_by_enrol_user(): void {
+        set_config('suspendidleaccounts', 1, 'local_dolibarrsync');
+
+        $result = $this->call('jeanne.martin@example.com');
+
+        $this->assertTrue($result['accountsuspended']);
+        $this->assertEquals(1, \core_user::get_user($this->user->id)->suspended);
+        $this->assertEquals(1, get_user_preferences(\local_dolibarrsync\account_suspension::PREFERENCE, null, $this->user->id));
+
+        // Nouvelle inscription depuis Dolibarr : compte réactivé.
+        $enrol = enrol_user::execute($this->course->id, 'jeanne.martin@example.com', 'Jeanne', 'Martin', 'Session_B');
+
+        $this->assertTrue($enrol['success']);
+        $this->assertTrue($enrol['accountreactivated']);
+        $this->assertEquals(0, \core_user::get_user($this->user->id)->suspended);
+        $this->assertSame(ENROL_USER_ACTIVE, $this->enrolment_status());
+        $this->assertNull(get_user_preferences(\local_dolibarrsync\account_suspension::PREFERENCE, null, $this->user->id));
+    }
+
+    public function test_account_with_another_active_enrolment_is_not_suspended(): void {
+        set_config('suspendidleaccounts', 1, 'local_dolibarrsync');
+        $other = $this->getDataGenerator()->create_course();
+        $this->getDataGenerator()->enrol_user($this->user->id, $other->id, 'student');
+
+        $result = $this->call('jeanne.martin@example.com');
+
+        $this->assertTrue($result['suspended'], $result['message']);
+        $this->assertFalse($result['accountsuspended']);
+        $this->assertEquals(0, \core_user::get_user($this->user->id)->suspended);
+    }
+
+    public function test_account_suspended_by_admin_is_not_reactivated(): void {
+        global $CFG;
+        require_once($CFG->dirroot . '/user/lib.php');
+        set_config('suspendidleaccounts', 1, 'local_dolibarrsync');
+        user_update_user((object) ['id' => $this->user->id, 'suspended' => 1], false, false);
+
+        $enrol = enrol_user::execute($this->course->id, 'jeanne.martin@example.com', 'Jeanne', 'Martin', 'Session_B');
+
+        $this->assertTrue($enrol['success']);
+        $this->assertFalse($enrol['accountreactivated']);
+        $this->assertEquals(1, \core_user::get_user($this->user->id)->suspended);
+    }
+
+    public function test_site_admin_is_never_suspended(): void {
+        set_config('suspendidleaccounts', 1, 'local_dolibarrsync');
+        $admin = get_admin();
+        $this->getDataGenerator()->enrol_user($admin->id, $this->course->id, 'student', 'manual');
+
+        $result = $this->call($admin->email, 'Session_A', true, (int) $admin->id);
+
+        $this->assertTrue($result['suspended']);
+        $this->assertFalse($result['accountsuspended']);
+        $this->assertEquals(0, \core_user::get_user($admin->id)->suspended);
+    }
+
     public function test_requires_enrol_capability(): void {
         $student = $this->getDataGenerator()->create_user();
         $this->getDataGenerator()->enrol_user($student->id, $this->course->id, 'student');

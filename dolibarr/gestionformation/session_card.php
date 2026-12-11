@@ -310,6 +310,11 @@ if ($action == 'addinscription' && $user->hasRight('gestionformation', 'creer'))
             // le participant recevra ses identifiants (envoi par la tâche
             // planifiée Moodle) ou s'il faut les lui communiquer autrement
             // (réglage désactivé côté Moodle, ex. SSO, ou plugin < 0.10.0).
+            // Compte Moodle suspendu par le plugin faute d'inscription
+            // active (réglage du plugin) : réactivé par cette inscription.
+            if (!empty($enrolresult['accountreactivated'])) {
+                setEventMessages($langs->trans('MoodleAccountReactivated', $inscription->email), null);
+            }
             if (!empty($enrolresult['usercreated'])) {
                 if (!empty($enrolresult['credentialsqueued'])) {
                     setEventMessages($langs->trans('MoodleAccountCreatedCredentialsSent', $inscription->email), null);
@@ -404,6 +409,9 @@ if (($action == 'deleteinscription' || $forcelocal) && $user->hasRight('gestionf
                         $moodlemessages[] = $langs->trans('MoodleUnenrolSuspended');
                     } elseif (!$unenrol['suspend']) {
                         $moodlemessages[] = $langs->trans('MoodleUnenrolKeptActive');
+                    }
+                    if ($unenrol['accountsuspended']) {
+                        $moodlemessages[] = $langs->trans('MoodleUnenrolAccountSuspended');
                     }
                 } else {
                     $candelete = false;

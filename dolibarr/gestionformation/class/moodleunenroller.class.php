@@ -98,7 +98,7 @@ class MoodleUnenroller
      * @param object    $inscription Inscription (id, email, fk_moodle_userid)
      * @param object    $session     Session (id, ref, moodle_group_name)
      * @param int       $courseid    ID du cours Moodle de la formation
-     * @return array{success:bool,outdated:bool,error:string,suspend:bool,groupname:string,groupremoved:bool,suspended:bool}
+     * @return array{success:bool,outdated:bool,error:string,suspend:bool,groupname:string,groupremoved:bool,suspended:bool,accountsuspended:bool}
      */
     public static function unenrol($db, $api, $inscription, $session, int $courseid): array
     {
@@ -108,7 +108,7 @@ class MoodleUnenroller
 
         $out = [
             'success' => false, 'outdated' => false, 'error' => '', 'suspend' => $suspend,
-            'groupname' => $groupname, 'groupremoved' => false, 'suspended' => false,
+            'groupname' => $groupname, 'groupremoved' => false, 'suspended' => false, 'accountsuspended' => false,
         ];
 
         $result = $api->unenrolUser($courseid, (string) $inscription->email, $groupname, $suspend, $moodleuserid);
@@ -125,6 +125,7 @@ class MoodleUnenroller
         $out['success'] = true;
         $out['groupremoved'] = !empty($result['groupremoved']);
         $out['suspended'] = !empty($result['suspended']);
+        $out['accountsuspended'] = !empty($result['accountsuspended']);
         return $out;
     }
 }

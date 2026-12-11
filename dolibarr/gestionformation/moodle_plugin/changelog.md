@@ -5,6 +5,8 @@
 - Numérotation alignée sur le module Dolibarr `gestionformation` : le plugin et le module portent toujours le même numéro de version, même si l'un des deux n'a pas changé (d'où le passage direct de 0.11.0 à 0.16.0).
 
 - Nouvelle fonction externe `local_dolibarrsync_unenrol_user` : retire un participant du groupe de sa session et, à la demande de Dolibarr, suspend son inscription manuelle au cours. Jamais de désinscription définitive (notes, achèvement et journaux conservés). Recherche du compte par l'ID Moodle connu de Dolibarr, sinon par email. Idempotente.
+- Nouveau réglage `suspendidleaccounts` (désactivé par défaut) : après une désinscription, le compte Moodle est suspendu s'il ne lui reste aucune inscription active sur la plateforme. Jamais supprimé, jamais pour un administrateur du site. Il est réactivé automatiquement par la prochaine inscription depuis Dolibarr ; un compte suspendu par un administrateur reste suspendu. Préférence utilisateur déclarée dans l'API Privacy.
+- `enrol_user` : une inscription existante suspendue est réactivée (avant, Moodle mettait à jour les dates mais la laissait suspendue). Nouveau champ de retour `accountreactivated`.
 - `get_platform_capabilities` annonce la fonctionnalité `unenrol`.
 
 ## 0.11.0 — 2026-12-11

@@ -27,6 +27,9 @@ require_once($CFG->dirroot . '/enrol/manual/lib.php');
  *  1. Retrait du participant du groupe de la session
  *  2. Suspension de son inscription manuelle au cours, si Dolibarr le
  *     demande (le participant n'a plus d'autre session sur ce cours)
+ *  3. Si le réglage suspendidleaccounts est activé, suspension du compte
+ *     quand il ne lui reste aucune inscription active sur la plateforme
+ *     (\local_dolibarrsync\account_suspension)
  *
  * Jamais de désinscription définitive : supprimer l'inscription
  * effacerait notes, achèvement et journaux, qui sont des preuves de
@@ -107,7 +110,7 @@ class unenrol_user extends \core_external\external_api {
 
             if (!$user) {
                 $transaction->allow_commit();
-                return self::result(true, 0, false, false, 'Aucun compte Moodle pour ce participant : rien à faire.');
+                return self::result(true, 0, false, false, false, 'Aucun compte Moodle pour ce participant : rien à faire.');
             }
 
             // 1. Groupe de la session.
@@ -121,6 +124,7 @@ class unenrol_user extends \core_external\external_api {
             // 2. Inscription manuelle (instances désactivées comprises :
             // une inscription existante y reste valable).
             $suspended = false;
+            $accountsuspended = false;
             if ($params['suspend']) {
                 $manualplugin = enrol_get_plugin('manual');
                 foreach (enrol_get_instances($params['courseid'], false) as $instance) {
@@ -136,11 +140,14 @@ class unenrol_user extends \core_external\external_api {
                         $suspended = true;
                     }
                 }
+
+                // 3. Compte resté sans inscription active.
+                $accountsuspended = \local_dolibarrsync\account_suspension::suspend_if_idle($user);
             }
 
             $transaction->allow_commit();
 
-            return self::result(true, (int) $user->id, $groupremoved, $suspended, 'Désinscription réalisée.');
+            return self::result(true, (int) $user->id, $groupremoved, $suspended, $accountsuspended, 'Désinscription réalisée.');
         } catch (\Throwable $e) {
             // Même logique que enrol_user : rollback() relance l'exception,
             // on renvoie l'erreur sous forme structurée.
@@ -149,7 +156,7 @@ class unenrol_user extends \core_external\external_api {
             } catch (\Throwable $rethrown) {
                 unset($rethrown);
             }
-            return self::result(false, 0, false, false, $e->getMessage());
+            return self::result(false, 0, false, false, false, $e->getMessage());
         }
     }
 
@@ -160,16 +167,25 @@ class unenrol_user extends \core_external\external_api {
      * @param int $userid ID utilisateur Moodle (0 si aucun)
      * @param bool $groupremoved Retiré du groupe de la session
      * @param bool $suspended Inscription au cours suspendue
+     * @param bool $accountsuspended Compte Moodle suspendu
      * @param string $message Message de succès ou détail d'erreur
      * @return array
      */
-    private static function result(bool $success, int $userid, bool $groupremoved, bool $suspended, string $message): array {
+    private static function result(
+        bool $success,
+        int $userid,
+        bool $groupremoved,
+        bool $suspended,
+        bool $accountsuspended,
+        string $message
+    ): array {
         return [
-            'success'      => $success,
-            'userid'       => $userid,
-            'groupremoved' => $groupremoved,
-            'suspended'    => $suspended,
-            'message'      => $message,
+            'success'          => $success,
+            'userid'           => $userid,
+            'groupremoved'     => $groupremoved,
+            'suspended'        => $suspended,
+            'accountsuspended' => $accountsuspended,
+            'message'          => $message,
         ];
     }
 
@@ -184,6 +200,10 @@ class unenrol_user extends \core_external\external_api {
             'userid'       => new \core_external\external_value(PARAM_INT, 'ID utilisateur Moodle (0 si aucun compte)'),
             'groupremoved' => new \core_external\external_value(PARAM_BOOL, 'Retiré du groupe de la session'),
             'suspended'    => new \core_external\external_value(PARAM_BOOL, 'Inscription au cours suspendue'),
+            'accountsuspended' => new \core_external\external_value(
+                PARAM_BOOL,
+                'Compte Moodle suspendu, faute d\'inscription active (réglage suspendidleaccounts)'
+            ),
             'message'      => new \core_external\external_value(PARAM_TEXT, 'Message de succès ou détail d\'erreur'),
         ]);
     }

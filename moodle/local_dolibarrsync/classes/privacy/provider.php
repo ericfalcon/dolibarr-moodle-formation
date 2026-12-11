@@ -26,6 +26,8 @@ use core_privacy\local\request\writer;
  * Le plugin n'a aucune table propre. Il déclare :
  *  - la préférence utilisateur posée sur un compte créé depuis Dolibarr,
  *    en attente d'envoi de ses identifiants (supprimée après l'envoi) ;
+ *  - la préférence posée sur un compte suspendu par le plugin faute
+ *    d'inscription active (supprimée à la réactivation) ;
  *  - les données transmises au système externe Dolibarr via le service
  *    web (identité, suivi d'activité, complétion, compétences). Ces
  *    données sont ensuite sous la responsabilité de l'instance Dolibarr.
@@ -47,6 +49,10 @@ class provider implements
         $collection->add_user_preference(
             \local_dolibarrsync\task\send_credentials::PREFERENCE,
             'privacy:metadata:preference:sendcredentials'
+        );
+        $collection->add_user_preference(
+            \local_dolibarrsync\account_suspension::PREFERENCE,
+            'privacy:metadata:preference:suspendedbysync'
         );
 
         $collection->add_external_location_link('dolibarr', [
@@ -74,6 +80,15 @@ class provider implements
                 \local_dolibarrsync\task\send_credentials::PREFERENCE,
                 transform::yesno((bool) $pending),
                 get_string('privacy:metadata:preference:sendcredentials', 'local_dolibarrsync')
+            );
+        }
+        $suspended = get_user_preferences(\local_dolibarrsync\account_suspension::PREFERENCE, null, $userid);
+        if ($suspended !== null) {
+            writer::export_user_preference(
+                'local_dolibarrsync',
+                \local_dolibarrsync\account_suspension::PREFERENCE,
+                transform::yesno((bool) $suspended),
+                get_string('privacy:metadata:preference:suspendedbysync', 'local_dolibarrsync')
             );
         }
     }

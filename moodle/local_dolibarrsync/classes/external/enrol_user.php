@@ -102,6 +102,7 @@ class enrol_user extends \core_external\external_api {
             $user = self::find_user_by_email($params['useremail']);
             $usercreated = false;
             $credentialsqueued = false;
+            $accountreactivated = false;
 
             if (!$user) {
                 $newuser = new \stdClass();
@@ -137,6 +138,14 @@ class enrol_user extends \core_external\external_api {
                 }
             }
 
+            // Compte suspendu par le plugin faute d'inscription active
+            // (réglage suspendidleaccounts) : réactivé par la nouvelle
+            // inscription. Une suspension posée par un administrateur est
+            // conservée.
+            if (!$usercreated) {
+                $accountreactivated = \local_dolibarrsync\account_suspension::reactivate($user);
+            }
+
             // 2. Groupe : recherche par nom sur ce cours, création sinon.
             [$groupid, $groupcreated] = self::get_or_create_group($params['courseid'], $params['groupname']);
 
@@ -164,12 +173,16 @@ class enrol_user extends \core_external\external_api {
                 throw new \moodle_exception('studentrolenotfound', 'local_dolibarrsync');
             }
 
+            // Statut actif explicite : sans lui, Moodle met à jour les dates
+            // d'une inscription existante mais la laisse suspendue (après
+            // une désinscription depuis Dolibarr ou une fin de session).
             $manualplugin->enrol_user(
                 $manualinstance,
                 $user->id,
                 $studentroleid,
                 $params['timestart'],
-                $params['timeend']
+                $params['timeend'],
+                ENROL_USER_ACTIVE
             );
 
             // 4. Ajout au groupe.
@@ -184,6 +197,7 @@ class enrol_user extends \core_external\external_api {
                 'userid'            => $user->id,
                 'usercreated'       => $usercreated,
                 'credentialsqueued' => $credentialsqueued,
+                'accountreactivated' => $accountreactivated,
                 'groupid'           => $groupid,
                 'groupcreated'      => $groupcreated,
                 'message'           => 'Inscription réalisée avec succès.',
@@ -203,6 +217,7 @@ class enrol_user extends \core_external\external_api {
                 'userid'            => 0,
                 'usercreated'       => false,
                 'credentialsqueued' => false,
+                'accountreactivated' => false,
                 'groupid'           => 0,
                 'groupcreated'      => false,
                 'message'           => $e->getMessage(),
@@ -302,6 +317,10 @@ class enrol_user extends \core_external\external_api {
             'credentialsqueued' => new \core_external\external_value(
                 PARAM_BOOL,
                 'Envoi des identifiants par email programmé (nouveau compte uniquement)'
+            ),
+            'accountreactivated' => new \core_external\external_value(
+                PARAM_BOOL,
+                'Compte suspendu par le plugin faute d\'inscription active, réactivé par cette inscription'
             ),
             'groupid'      => new \core_external\external_value(PARAM_INT, 'ID du groupe (0 si échec)'),
             'groupcreated' => new \core_external\external_value(PARAM_BOOL, 'Un nouveau groupe a-t-il été créé'),
