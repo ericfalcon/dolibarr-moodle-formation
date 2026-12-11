@@ -98,6 +98,20 @@ class MoodleApiTest extends TestCase
         $this->assertSame('', $api->error);
     }
 
+    public function testUnenrolUserSendsSuspendFlagAndMoodleUserId(): void
+    {
+        $api = new TestableMoodleApi(null);
+
+        $received = $api->unenrolUser(12, 'jeanne@example.com', 'Session_A', false, 7)['received'];
+
+        $this->assertSame('local_dolibarrsync_unenrol_user', $received['wsfunction']);
+        $this->assertSame('12', $received['courseid']);
+        $this->assertSame('jeanne@example.com', $received['useremail']);
+        $this->assertSame('Session_A', $received['groupname']);
+        $this->assertSame('0', $received['suspend']);
+        $this->assertSame('7', $received['userid']);
+    }
+
     public function testHttpError(): void
     {
         $api = new TestableMoodleApi(null);

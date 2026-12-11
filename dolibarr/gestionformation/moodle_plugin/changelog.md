@@ -1,5 +1,10 @@
 # Changelog — local_dolibarrsync
 
+## 0.12.0 — 2026-12-11
+
+- Nouvelle fonction externe `local_dolibarrsync_unenrol_user` : retire un participant du groupe de sa session et, à la demande de Dolibarr, suspend son inscription manuelle au cours. Jamais de désinscription définitive (notes, achèvement et journaux conservés). Recherche du compte par l'ID Moodle connu de Dolibarr, sinon par email. Idempotente.
+- `get_platform_capabilities` annonce la fonctionnalité `unenrol`.
+
 ## 0.11.0 — 2026-12-11
 
 - **Moodle 4.2 minimum** : les fonctions externes utilisent l'API `\core_external` (Moodle 4.2+) au lieu de `lib/externallib.php`, déprécié et refusé par Moodle 4.5 en tests.

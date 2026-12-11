@@ -1,5 +1,11 @@
 # ChangeLog — Gestion de formations (gestionformation)
 
+## 0.16.0 — 2026-12-11
+
+- Désinscription Moodle : supprimer une inscription d'une formation liée à un cours Moodle retire le participant du groupe Moodle de la session et suspend son inscription au cours, sauf s'il suit une autre session active de ce cours. Rien n'est jamais supprimé dans Moodle (notes, achèvement et journaux conservés).
+- Si la désinscription Moodle échoue, l'inscription n'est pas supprimée ; une confirmation permet de la supprimer dans Dolibarr uniquement.
+- Nécessite le plugin Moodle `local_dolibarrsync` 0.12.0, fourni avec le module.
+
 ## 0.15.0 — 2026-12-11
 
 - Préparation de la diffusion sur DoliStore : traduction anglaise (en_US), icône du module, versions minimales déclarées (Dolibarr 18, PHP 7.4), README, ChangeLog et licence dans le module, archive `module_gestionformation-x.y.z.zip`.

@@ -96,6 +96,13 @@ $functions = [
         'type'        => 'write',
         'ajax'        => false,
     ],
+    'local_dolibarrsync_unenrol_user' => [
+        'classname'   => 'local_dolibarrsync\external\unenrol_user',
+        'methodname'  => 'execute',
+        'description' => 'Retire un participant du groupe de sa session et suspend son inscription (jamais de suppression).',
+        'type'        => 'write',
+        'ajax'        => false,
+    ],
     'local_dolibarrsync_suspend_expired_enrolments' => [
         'classname'   => 'local_dolibarrsync\external\suspend_expired_enrolments',
         'methodname'  => 'execute',

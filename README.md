@@ -33,12 +33,14 @@ Le cahier des charges technique complet est disponible dans [`docs/cahier_des_ch
 - [x] Import du catalogue Moodle existant (sélection réelle, plus de saisie d'ID à la main)
 - [x] Sessions et inscriptions avec appel réel à `enrol_user` (création utilisateur/groupe, rôle étudiant, dates) pour les formations distancielles/mixtes
 - [x] Distribution du plugin Moodle embarquée dans le module Dolibarr (téléchargement manuel)
-- [ ] Génération/téléchargement automatique du zip Moodle depuis l'écran de config (actuellement : lien statique vers le dépôt)
+- [x] Téléchargement du plugin Moodle (zip prêt à installer) depuis l'écran de configuration du module, avec lien direct vers l'installeur de plugins Moodle
 - [x] Émargement présentiel : lien personnel / QR code avec signature sur smartphone, signature sur l'appareil du formateur, feuille d'émargement PDF
 - [x] Bilan pédagogique et financier (BPF) pré-rempli, avec distinction de la sous-traitance (réalisée pour un autre organisme / confiée à un sous-traitant) et export CSV
 - [x] Compatibilité PostgreSQL du schéma (MySQL/MariaDB et PostgreSQL)
-- [ ] Support IOMAD avancé (Company, licences, reporting par entreprise)
-- [ ] Rollover de session, synchronisation de suppression
+- [x] IOMAD : liaison tiers Dolibarr ↔ entreprise IOMAD, suspension/réactivation, rapport d'achèvement par entreprise
+- [ ] IOMAD : gestion des licences, création d'entreprise depuis Dolibarr à valider en conditions réelles
+- [x] Rollover de session (reconduction d'une session avec ses inscrits)
+- [x] Désinscription synchronisée : la suppression d'une inscription retire le participant du groupe Moodle de la session et suspend son inscription au cours (jamais de suppression : notes, journaux et achèvement sont conservés)
 - [x] Éditeur LHEO / EDOF intégré (copie figée du projet [editeur-LHEO](https://github.com/ericfalcon/editeur-LHEO)) : fiches enregistrées dans Dolibarr, pré-remplies depuis la formation, ses sessions et la société
 
 ### Tests et intégration continue

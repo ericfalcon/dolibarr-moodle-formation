@@ -220,7 +220,7 @@ class enrol_user extends \core_external\external_api {
      * @param string $email Adresse email recherchée
      * @return \stdClass|null
      */
-    private static function find_user_by_email(string $email): ?\stdClass {
+    public static function find_user_by_email(string $email): ?\stdClass {
         global $DB, $CFG;
 
         $select = $DB->sql_equal('email', ':email', false) . ' AND deleted = 0 AND mnethostid = :mnethostid';

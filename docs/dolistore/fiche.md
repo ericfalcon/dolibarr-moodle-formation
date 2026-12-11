@@ -2,7 +2,7 @@
 
 Éléments à reporter sur DoliStore lors de la création de la fiche produit.
 
-- Archive à envoyer : `dist/module_gestionformation-0.15.0.zip`, produite par `./scripts/build_dolibarr_module.sh`.
+- Archive à envoyer : `dist/module_gestionformation-0.16.0.zip`, produite par `./scripts/build_dolibarr_module.sh`.
 - Logo : `logo-512.png`. Captures : dossier `captures/`.
 
 ## Avant de soumettre
@@ -27,7 +27,7 @@ Gestion de formations est conçu pour les organismes de formation français qui 
 - **Attestations** d'entrée et de fin de formation conformes à l'article L.6353-1 du Code du travail, envoi par email.
 - **Bilan pédagogique et financier** (cerfa 10443) pré-rempli à partir des sessions, inscriptions et émargements, y compris la sous-traitance (réalisée pour un autre organisme ou confiée à un sous-traitant), avec export CSV.
 - **Offres Mon Compte Formation** : éditeur LHEO / EDOF intégré, fiches pré-remplies depuis la formation et ses sessions, export XML.
-- **Moodle / IOMAD (facultatif)** : inscription automatique des stagiaires, suivi de la progression et du temps de connexion, présence aux classes virtuelles déduite des journaux Moodle. Le plugin Moodle nécessaire est fourni avec le module.
+- **Moodle / IOMAD (facultatif)** : inscription et désinscription automatiques des stagiaires, suivi de la progression et du temps de connexion, présence aux classes virtuelles déduite des journaux Moodle. Le plugin Moodle nécessaire est fourni avec le module.
 - **Limite d'envoi** d'emails par minute, compatible avec les hébergeurs mutualisés.
 
 Prérequis : Dolibarr 18 ou plus récent, PHP 7.4 à 8.4, MySQL/MariaDB ou PostgreSQL. Moodle 4.2 ou plus récent pour la synchronisation.
@@ -50,7 +50,7 @@ Training management is designed for French training organisations that invoice w
 - **Certificates** of entry and completion compliant with article L.6353-1 of the French Labour Code, sent by email.
 - **Annual training report** (BPF, cerfa 10443) pre-filled from sessions, enrolments and attendance, including subcontracting, with CSV export.
 - **Mon Compte Formation offers**: embedded LHEO / EDOF editor, records pre-filled from the course and its sessions, XML export.
-- **Moodle / IOMAD (optional)**: automatic enrolment of trainees, progress and connection time tracking, attendance at live online sessions derived from Moodle logs. The required Moodle plugin is shipped with the module.
+- **Moodle / IOMAD (optional)**: automatic enrolment and unenrolment of trainees, progress and connection time tracking, attendance at live online sessions derived from Moodle logs. The required Moodle plugin is shipped with the module.
 - **Email rate limit** per minute, suitable for shared hosting.
 
 Requirements: Dolibarr 18 or later, PHP 7.4 to 8.4, MySQL/MariaDB or PostgreSQL. Moodle 4.2 or later for synchronisation.

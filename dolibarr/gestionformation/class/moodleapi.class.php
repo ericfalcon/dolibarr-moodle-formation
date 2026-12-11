@@ -84,6 +84,29 @@ class MoodleApi
     }
 
     /**
+     * Appelle local_dolibarrsync_unenrol_user (plugin Moodle 0.12.0+) :
+     * retrait du groupe de la session et, si $suspend, suspension de
+     * l'inscription au cours. Jamais de suppression côté Moodle.
+     *
+     * @param int    $courseid
+     * @param string $email
+     * @param string $groupname
+     * @param bool   $suspend      Suspendre aussi l'inscription au cours
+     * @param int    $moodleuserid ID utilisateur Moodle connu (0 si inconnu)
+     * @return array|false
+     */
+    public function unenrolUser(int $courseid, string $email, string $groupname, bool $suspend, int $moodleuserid = 0)
+    {
+        return $this->call('local_dolibarrsync_unenrol_user', [
+            'courseid'  => $courseid,
+            'useremail' => $email,
+            'groupname' => $groupname,
+            'suspend'   => $suspend ? 1 : 0,
+            'userid'    => $moodleuserid,
+        ]);
+    }
+
+    /**
      * Appelle local_dolibarrsync_get_enrolment_status.
      * @return array|false
      */

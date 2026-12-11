@@ -27,7 +27,7 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'local_dolibarrsync';
-$plugin->version   = 2026121102; // YYYYMMDDXX.
-$plugin->release   = '0.11.0';
+$plugin->version   = 2026121103; // YYYYMMDDXX.
+$plugin->release   = '0.12.0';
 $plugin->requires  = 2023042400; // Moodle 4.2+ (API \core_external).
 $plugin->maturity  = MATURITY_ALPHA;
