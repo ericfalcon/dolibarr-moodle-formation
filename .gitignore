@@ -1,6 +1,6 @@
 # Dépendances
 /vendor/
-/node_modules/
+node_modules/
 
 # Fichiers de configuration sensibles (tokens, credentials)
 *.env
