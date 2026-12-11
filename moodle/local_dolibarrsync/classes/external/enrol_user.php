@@ -46,7 +46,7 @@ class enrol_user extends \external_api {
 
         try {
             // 1. Utilisateur : recherche par e-mail, création sinon.
-            $user = $DB->get_record('user', ['email' => $params['useremail'], 'deleted' => 0]);
+            $user = self::find_user_by_email($params['useremail']);
             $usercreated = false;
             $credentialsqueued = false;
 
@@ -67,16 +67,19 @@ class enrol_user extends \external_api {
                 $usercreated = true;
 
                 // Identifiants : le mot de passe aléatoire ci-dessus n'est
-                // connu de personne. On délègue à la tâche planifiée native
-                // de Moodle (\core\task\send_new_user_passwords_task,
-                // chaque minute par défaut) qui génère un nouveau mot de
-                // passe, l'envoie par email et force son changement à la
-                // première connexion. L'email part donc après la validation
-                // de cette transaction : un compte annulé par rollback ne
-                // reçoit jamais d'identifiants. Désactivable dans les
-                // réglages du plugin (sites en SSO, où l'email est inutile).
+                // connu de personne. Le compte est mis en file d'attente
+                // pour la tâche planifiée du plugin
+                // (\local_dolibarrsync\task\send_credentials, chaque
+                // minute) qui génère un nouveau mot de passe, l'envoie par
+                // email et force son changement à la première connexion,
+                // dans la limite d'emails par minute réglée dans le plugin
+                // (la tâche native de Moodle, elle, enverrait tout d'un
+                // coup). L'email part donc après la validation de cette
+                // transaction : un compte annulé par rollback ne reçoit
+                // jamais d'identifiants. Désactivable dans les réglages du
+                // plugin (sites en SSO, où l'email est inutile).
                 if (self::send_new_user_passwords_enabled()) {
-                    set_user_preference('create_password', 1, $user);
+                    set_user_preference(\local_dolibarrsync\task\send_credentials::PREFERENCE, 1, $user);
                     $credentialsqueued = true;
                 }
             }
@@ -133,8 +136,15 @@ class enrol_user extends \external_api {
                 'message'           => 'Inscription réalisée avec succès.',
             ];
 
-        } catch (\Exception $e) {
-            $transaction->rollback($e);
+        } catch (\Throwable $e) {
+            // rollback() annule la transaction PUIS relance l'exception :
+            // sans ce try/catch, le retour structuré ci-dessous n'était
+            // jamais atteint et Dolibarr recevait une exception brute.
+            try {
+                $transaction->rollback($e);
+            } catch (\Throwable $rethrown) {
+                // Attendu : on renvoie l'erreur sous forme structurée.
+            }
             return [
                 'success'           => false,
                 'userid'            => 0,
@@ -145,6 +155,30 @@ class enrol_user extends \external_api {
                 'message'      => $e->getMessage(),
             ];
         }
+    }
+
+    /**
+     * Recherche le compte local correspondant à un e-mail, sans tenir
+     * compte de la casse (Moodle stocke l'adresse telle que saisie).
+     * Refuse de choisir si plusieurs comptes partagent l'adresse
+     * (possible avec allowaccountssameemail) : inscrire le mauvais
+     * compte serait pire qu'une erreur explicite.
+     *
+     * @return \stdClass|null
+     */
+    private static function find_user_by_email(string $email): ?\stdClass {
+        global $DB, $CFG;
+
+        $select = $DB->sql_equal('email', ':email', false) . ' AND deleted = 0 AND mnethostid = :mnethostid';
+        $users = $DB->get_records_select('user', $select, [
+            'email'      => $email,
+            'mnethostid' => $CFG->mnet_localhost_id,
+        ], 'id ASC', '*', 0, 2);
+
+        if (count($users) > 1) {
+            throw new \moodle_exception('multipleusersemail', 'local_dolibarrsync', '', $email);
+        }
+        return $users ? reset($users) : null;
     }
 
     /**

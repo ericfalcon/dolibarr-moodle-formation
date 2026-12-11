@@ -64,11 +64,26 @@ if ($action == 'sendlinks' && $user->hasRight('gestionformation', 'creer') && $s
     $sentcount = 0;
     $failcount = 0;
 
+    // Plafond d'emails par minute (cf. FormationMailThrottle) : la page
+    // patiente au plus GF_SENDLINKS_MAX_WAIT secondes au total pour que
+    // des places se libèrent, puis s'arrête et liste les participants
+    // non servis (à resélectionner une minute plus tard). Jamais de
+    // double envoi : seuls les participants restants sont listés.
+    dol_include_once('/gestionformation/class/mailthrottle.class.php');
+    $throttle = new FormationMailThrottle($db);
+    $sendlinksdeadline = time() + 50; // sous les délais usuels d'un serveur web
+    $notsentnames = [];
+
     foreach ($inscriptions as $sendinsc) {
         if (!in_array($sendinsc->id, $sendids, true) || isset($existingemargementsforsend[$sendinsc->id])) {
             continue;
         }
         if (empty($sendinsc->email)) {
+            continue;
+        }
+
+        if (!empty($notsentnames) || !$throttle->acquire(max(0, $sendlinksdeadline - time()), 'emargement')) {
+            $notsentnames[] = trim($sendinsc->firstname . ' ' . $sendinsc->lastname) ?: $sendinsc->email;
             continue;
         }
 
@@ -102,6 +117,13 @@ if ($action == 'sendlinks' && $user->hasRight('gestionformation', 'creer') && $s
     }
     if ($failcount > 0) {
         setEventMessages($langs->trans('EmargementEmailsFailed', $failcount), null, 'warnings');
+    }
+    if (!empty($notsentnames)) {
+        setEventMessages(
+            $langs->trans('EmargementEmailsThrottled', count($notsentnames), $throttle->limit),
+            array_map('dol_escape_htmltag', $notsentnames),
+            'warnings'
+        );
     }
     header('Location: emargement.php?id=' . $seance->id);
     exit;

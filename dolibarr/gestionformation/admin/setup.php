@@ -27,10 +27,14 @@ if ($action == 'update') {
     $url = GETPOST('MOODLESYNC_URL', 'alpha');
     $token = GETPOST('MOODLESYNC_TOKEN', 'alpha');
     $nda = GETPOST('MOODLESYNC_NDA', 'alpha');
+    $maxmails = (int) GETPOST('GESTIONFORMATION_MAIL_MAX_PER_MINUTE', 'int');
 
     dolibarr_set_const($db, 'MOODLESYNC_URL', $url, 'chaine', 0, '', $conf->entity);
     dolibarr_set_const($db, 'MOODLESYNC_TOKEN', $token, 'chaine', 0, '', $conf->entity);
     dolibarr_set_const($db, 'MOODLESYNC_NDA', $nda, 'chaine', 0, '', $conf->entity);
+    // Global (entité 0) : la limite est celle du compte d'envoi, commune
+    // à toute l'instance, comme le compteur de FormationMailThrottle.
+    dolibarr_set_const($db, 'GESTIONFORMATION_MAIL_MAX_PER_MINUTE', $maxmails > 0 ? $maxmails : 25, 'chaine', 0, '', 0);
 
     setEventMessages($langs->trans('SetupSaved'), null);
     header('Location: setup.php');
@@ -83,6 +87,10 @@ print '</td></tr>';
 
 print '<tr class="oddeven"><td>' . $langs->trans('NdaLabel') . ' <span class="opacitymedium">(' . $langs->trans('UsedForAttestations') . ')</span></td><td>';
 print '<input type="text" name="MOODLESYNC_NDA" class="minwidth200" value="' . dol_escape_htmltag(getDolGlobalString('MOODLESYNC_NDA')) . '" placeholder="11 75 XXXXX 75">';
+print '</td></tr>';
+
+print '<tr class="oddeven"><td>' . $langs->trans('MailMaxPerMinute') . '<br><span class="opacitymedium small">' . $langs->trans('MailMaxPerMinuteHelp') . '</span></td><td>';
+print '<input type="number" min="1" name="GESTIONFORMATION_MAIL_MAX_PER_MINUTE" class="width75" value="' . getDolGlobalInt('GESTIONFORMATION_MAIL_MAX_PER_MINUTE', 25) . '">';
 print '</td></tr>';
 
 print '</table>';

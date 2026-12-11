@@ -299,3 +299,6 @@ NdaLabel=Numéro de déclaration d'activité (NDA)
 UsedForAttestations=utilisé sur les attestations générées
 MoodleAccountCreatedCredentialsSent=Compte Moodle créé pour %s : Moodle lui enverra ses identifiants par email dans les prochaines minutes (changement de mot de passe imposé à la première connexion).
 MoodleAccountCreatedNoCredentials=Compte Moodle créé pour %s, mais aucun email d'identifiants n'est programmé (envoi désactivé dans les réglages du plugin Moodle, ou plugin antérieur à 0.10.0). Communiquez-lui ses accès ou la procédure « Mot de passe oublié ».
+MailMaxPerMinute=Nombre maximal d'emails par minute
+MailMaxPerMinuteHelp=Plafond commun aux rappels, attestations et liens d'émargement envoyés par ce module (25 par défaut). Au-delà, les envois attendent qu'une place se libère. Si le plugin Moodle utilise le même compte d'envoi, répartissez la limite entre les deux.
+EmargementEmailsThrottled=%s participant(s) non servi(s) : plafond de %s emails par minute atteint. Resélectionnez-les dans une minute pour leur envoyer le lien :
