@@ -18,6 +18,9 @@ dol_include_once('/gestionformation/class/formationsession.class.php');
 dol_include_once('/gestionformation/class/formationinscription.class.php');
 dol_include_once('/gestionformation/class/formationsessionrollover.class.php');
 dol_include_once('/gestionformation/class/moodleapi.class.php');
+dol_include_once('/gestionformation/class/bpfcalculator.class.php');
+require_once DOL_DOCUMENT_ROOT . '/core/class/html.form.class.php';
+require_once DOL_DOCUMENT_ROOT . '/societe/class/societe.class.php';
 
 global $db, $langs, $user, $conf;
 
@@ -113,6 +116,10 @@ if ($action == 'dorollover' && $user->hasRight('gestionformation', 'creer')) {
     $newsession->date_fin_globale = $newdateend;
     $newsession->moodle_group_name = $formation->hasElearningComponent() ? $newgroupname : null;
     $newsession->effectif_max = $neweffectifmax;
+    // Même cadre BPF que la session d'origine (sous-traitance, tiers).
+    $newsession->bpf_activite = $session->bpf_activite;
+    $newsession->fk_soc_donneur_ordre = $session->fk_soc_donneur_ordre;
+    $newsession->fk_soc_soustraitant = $session->fk_soc_soustraitant;
     $newsession->statut = 1;
 
     $resultsession = $newsession->create($user);
@@ -136,6 +143,10 @@ if ($action == 'dorollover' && $user->hasRight('gestionformation', 'creer')) {
             $newinsc->firstname = $srcinsc->firstname;
             $newinsc->lastname = $srcinsc->lastname;
             $newinsc->statut = 'inscrit';
+            $newinsc->bpf_activite = $srcinsc->bpf_activite;
+            $newinsc->fk_soc_donneur_ordre = $srcinsc->fk_soc_donneur_ordre;
+            $newinsc->bpf_type_stagiaire = $srcinsc->bpf_type_stagiaire;
+            $newinsc->bpf_financement = $srcinsc->bpf_financement;
 
             if ($formation->hasElearningComponent() && !empty($formation->fk_moodle_course)) {
                 if (empty($newsession->moodle_group_name)) {
@@ -335,6 +346,34 @@ if ($action == 'addinscription' && $user->hasRight('gestionformation', 'creer'))
 // ne désinscrit jamais de Moodle automatiquement (aucune fonction de
 // désinscription construite à ce stade ; l'inscription resterait donc
 // active côté Moodle après cette suppression locale).
+// Données BPF d'une inscription (ajustement de la sous-traitance de la
+// session, type de stagiaire, financement, montant, heures).
+if ($action == 'savebpf' && $user->hasRight('gestionformation', 'creer') && GETPOST('iid', 'int')) {
+    $inscbpf = new FormationInscription($db);
+    if ($inscbpf->fetch(GETPOST('iid', 'int')) > 0 && (int) $inscbpf->fk_session === (int) $session->id) {
+        $activite = GETPOST('bpf_activite', 'aZ09');
+        $inscbpf->bpf_activite = in_array($activite, BpfCalculator::ACTIVITES, true) ? $activite : null;
+        $effective = $inscbpf->bpf_activite ?: ($session->bpf_activite ?: BpfCalculator::ACTIVITE_PROPRE);
+        $inscbpf->fk_soc_donneur_ordre = $inscbpf->bpf_activite === BpfCalculator::ACTIVITE_RECUE && GETPOST('fk_soc_donneur_ordre', 'int') > 0
+            ? GETPOST('fk_soc_donneur_ordre', 'int') : null;
+        $type = GETPOST('bpf_type_stagiaire', 'aZ09');
+        $inscbpf->bpf_type_stagiaire = in_array($type, BpfCalculator::TYPES_STAGIAIRE, true) ? $type : null;
+        $financement = GETPOST('bpf_financement', 'aZ09');
+        $inscbpf->bpf_financement = $effective !== BpfCalculator::ACTIVITE_RECUE && isset(BpfCalculator::FINANCEMENTS[$financement]) ? $financement : null;
+        $montant = price2num(GETPOST('montant_ht', 'alphanohtml'));
+        $inscbpf->montant_ht = $montant !== '' ? (float) $montant : null;
+        $heures = price2num(GETPOST('heures_realisees', 'alphanohtml'));
+        $inscbpf->heures_realisees = $heures !== '' ? (float) $heures : null;
+        if ($inscbpf->update($user) > 0) {
+            setEventMessages($langs->trans('BpfInscriptionSaved'), null);
+        } else {
+            setEventMessages($inscbpf->error, $inscbpf->errors, 'errors');
+        }
+    }
+    header('Location: ' . $_SERVER['PHP_SELF'] . '?id=' . $session->id);
+    exit;
+}
+
 if ($action == 'deleteinscription' && $user->hasRight('gestionformation', 'creer') && GETPOST('iid', 'int')) {
     $inscriptiontodelete = new FormationInscription($db);
     if ($inscriptiontodelete->fetch(GETPOST('iid', 'int')) > 0) {
@@ -383,6 +422,19 @@ print '<tr><td>' . $langs->trans('DateEnd') . '</td><td>' . ($session->date_fin_
 if ($formation->hasElearningComponent()) {
     print '<tr><td>' . $langs->trans('GroupName') . '</td><td>' . dol_escape_htmltag($session->moodle_group_name) . '</td></tr>';
 }
+$sessionactivite = $session->bpf_activite ?: BpfCalculator::ACTIVITE_PROPRE;
+print '<tr><td>' . $langs->trans('BpfActivite') . '</td><td>' . $langs->trans('BpfActivite_' . $sessionactivite);
+$bpfsocid = $sessionactivite === BpfCalculator::ACTIVITE_RECUE ? $session->fk_soc_donneur_ordre : ($sessionactivite === BpfCalculator::ACTIVITE_DONNEE ? $session->fk_soc_soustraitant : null);
+if ($bpfsocid) {
+    $bpfsoc = new Societe($db);
+    if ($bpfsoc->fetch($bpfsocid) > 0) {
+        print ' — ' . $bpfsoc->getNomUrl(1);
+    }
+}
+if ($sessionactivite === BpfCalculator::ACTIVITE_DONNEE && $session->montant_soustraitance_ht !== null && $session->montant_soustraitance_ht !== '') {
+    print ' — ' . price($session->montant_soustraitance_ht) . ' ' . $langs->trans('HT');
+}
+print ' <a href="session.php?id=' . $formation->id . '&action=edit&sid=' . $session->id . '">' . img_edit() . '</a></td></tr>';
 print '</table>';
 
 // Liste des inscriptions.
@@ -399,11 +451,12 @@ print '<td>' . $langs->trans('Firstname') . '</td>';
 print '<td>Email</td>';
 print '<td>' . $langs->trans('Status') . '</td>';
 print '<td class="right">Moodle</td>';
+print '<td>' . $langs->trans('Bpf') . '</td>';
 print '<td class="right"></td>';
 print '</tr>';
 
 if (empty($inscriptions)) {
-    print '<tr><td colspan="6" class="opacitymedium">' . $langs->trans('NoRecordFound') . '</td></tr>';
+    print '<tr><td colspan="7" class="opacitymedium">' . $langs->trans('NoRecordFound') . '</td></tr>';
 }
 
 foreach ($inscriptions as $insc) {
@@ -413,6 +466,26 @@ foreach ($inscriptions as $insc) {
     print '<td>' . dol_escape_htmltag($insc->email) . '</td>';
     print '<td>' . $langs->trans('Statut' . ucfirst($insc->statut)) . '</td>';
     print '<td class="right">' . ($insc->fk_moodle_userid ? 'userid=' . (int) $insc->fk_moodle_userid : '<span class="opacitymedium">—</span>') . '</td>';
+
+    // Résumé BPF : ce qui diffère de la session est mis en évidence.
+    $bpfparts = [];
+    if ($insc->bpf_activite) {
+        $bpfparts[] = '<strong>' . $langs->trans('BpfActivite_' . $insc->bpf_activite) . '</strong>';
+    }
+    if ($insc->bpf_financement) {
+        $bpfparts[] = $langs->trans('BpfFinancement_' . $insc->bpf_financement);
+    }
+    if ($insc->montant_ht !== null && $insc->montant_ht !== '') {
+        $bpfparts[] = price($insc->montant_ht) . ' ' . $langs->trans('HT');
+    }
+    if ($insc->heures_realisees !== null && $insc->heures_realisees !== '') {
+        $bpfparts[] = price2num($insc->heures_realisees) . ' h';
+    }
+    print '<td>' . ($bpfparts ? implode(' · ', $bpfparts) : '<span class="opacitymedium">' . $langs->trans('BpfNotSet') . '</span>');
+    if ($user->hasRight('gestionformation', 'creer')) {
+        print ' <a href="' . $_SERVER['PHP_SELF'] . '?id=' . $session->id . '&action=editbpf&iid=' . $insc->id . '#bpfform">' . img_edit() . '</a>';
+    }
+    print '</td>';
     print '<td class="right">';
     print '<a class="button smallpaddingimp" href="attestation.php?type=entree&iid=' . $insc->id . '" target="_blank">' . $langs->trans('AttestationEntree') . '</a> ';
     print '<a class="button smallpaddingimp" href="attestation.php?type=fin&iid=' . $insc->id . '" target="_blank">' . $langs->trans('AttestationFin') . '</a> ';
@@ -422,6 +495,74 @@ foreach ($inscriptions as $insc) {
 
 print '</table>';
 print '</div>';
+
+// Formulaire BPF d'une inscription.
+if ($action == 'editbpf' && $user->hasRight('gestionformation', 'creer')) {
+    $inscedit = null;
+    foreach ($inscriptions as $candidate) {
+        if ((int) $candidate->id === (int) GETPOST('iid', 'int')) {
+            $inscedit = $candidate;
+        }
+    }
+    if ($inscedit) {
+        $form = new Form($db);
+        print '<br><h3 id="bpfform">' . $langs->trans('BpfInscriptionTitle', dol_escape_htmltag(trim($inscedit->firstname . ' ' . $inscedit->lastname))) . '</h3>';
+        print '<form method="POST" action="' . $_SERVER['PHP_SELF'] . '?id=' . $session->id . '">';
+        print '<input type="hidden" name="token" value="' . newToken() . '">';
+        print '<input type="hidden" name="action" value="savebpf">';
+        print '<input type="hidden" name="iid" value="' . (int) $inscedit->id . '">';
+        print '<table class="border centpercent">';
+
+        print '<tr><td class="titlefield">' . $langs->trans('BpfActivite') . '</td><td><select name="bpf_activite" id="insc_bpf_activite">';
+        print '<option value="">' . $langs->trans('BpfSameAsSession', $langs->transnoentitiesnoconv('BpfActivite_' . $sessionactivite)) . '</option>';
+        foreach (BpfCalculator::ACTIVITES as $code) {
+            print '<option value="' . $code . '"' . ($inscedit->bpf_activite === $code ? ' selected' : '') . '>' . $langs->trans('BpfActivite_' . $code) . '</option>';
+        }
+        print '</select></td></tr>';
+        print '<tr id="insc_bpf_donneur"><td>' . $langs->trans('BpfDonneurOrdre') . '</td><td>' . $form->select_company($inscedit->fk_soc_donneur_ordre, 'fk_soc_donneur_ordre', '', 1) . '</td></tr>';
+
+        print '<tr><td>' . $langs->trans('BpfTypeStagiaire') . '</td><td><select name="bpf_type_stagiaire">';
+        print '<option value="">' . $langs->trans('BpfTypeStagiaireAuto') . '</option>';
+        foreach (BpfCalculator::TYPES_STAGIAIRE as $code) {
+            print '<option value="' . $code . '"' . ($inscedit->bpf_type_stagiaire === $code ? ' selected' : '') . '>' . $langs->trans('BpfTypeStagiaire_' . $code) . '</option>';
+        }
+        print '</select></td></tr>';
+
+        print '<tr id="insc_bpf_financement"><td>' . $langs->trans('BpfFinancement') . '</td><td><select name="bpf_financement">';
+        print '<option value="">&nbsp;</option>';
+        foreach (array_keys(BpfCalculator::FINANCEMENTS) as $code) {
+            if ($code === 'organisme_formation') {
+                continue; // automatique pour la sous-traitance reçue
+            }
+            print '<option value="' . $code . '"' . ($inscedit->bpf_financement === $code ? ' selected' : '') . '>' . $langs->trans('BpfFinancement_' . $code) . '</option>';
+        }
+        print '</select></td></tr>';
+
+        print '<tr><td>' . $langs->trans('BpfMontantHt') . '</td><td><input type="text" name="montant_ht" class="width100" value="'
+            . ($inscedit->montant_ht !== null && $inscedit->montant_ht !== '' ? price2num($inscedit->montant_ht) : '') . '"> ' . $langs->trans('HT')
+            . ' <span class="opacitymedium">' . $langs->trans('BpfMontantHtHelp') . '</span></td></tr>';
+        print '<tr><td>' . $langs->trans('HeuresRealisees') . '</td><td><input type="number" step="0.25" min="0" name="heures_realisees" class="width75" value="'
+            . ($inscedit->heures_realisees !== null && $inscedit->heures_realisees !== '' ? (float) $inscedit->heures_realisees : '') . '"> '
+            . '<span class="opacitymedium">' . $langs->trans('HeuresRealiseesHelp') . '</span></td></tr>';
+        print '</table>';
+        print '<div class="center"><br><input type="submit" class="button button-save" value="' . $langs->trans('Save') . '"> ';
+        print '<a class="button button-cancel" href="' . $_SERVER['PHP_SELF'] . '?id=' . $session->id . '">' . $langs->trans('Cancel') . '</a></div>';
+        print '</form>';
+        print '<script>
+        (function () {
+            var sel = document.getElementById("insc_bpf_activite");
+            var sessionActivite = ' . json_encode($sessionactivite) . ';
+            function sync() {
+                var a = sel.value || sessionActivite;
+                document.getElementById("insc_bpf_donneur").style.display = sel.value === "soustraitance_recue" ? "" : "none";
+                document.getElementById("insc_bpf_financement").style.display = a === "soustraitance_recue" ? "none" : "";
+            }
+            sel.addEventListener("change", sync);
+            sync();
+        })();
+        </script>';
+    }
+}
 
 // Formulaire d'ajout.
 if ($user->hasRight('gestionformation', 'creer')) {

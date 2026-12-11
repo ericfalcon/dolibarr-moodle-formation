@@ -8,7 +8,7 @@ CREATE TABLE llx_formation_emargement (
     fk_seance            INTEGER   NOT NULL,
     fk_inscription        INTEGER   NOT NULL,
     date_heure_signature DATETIME  NOT NULL,
-    methode              ENUM('manuel_formateur','qrcode','distanciel_log') NOT NULL DEFAULT 'manuel_formateur',
+    methode              VARCHAR(24) NOT NULL DEFAULT 'manuel_formateur',
     ip_signature          VARCHAR(64) DEFAULT NULL,
     fk_user_creat         INTEGER   NOT NULL
 ) ENGINE=innodb;

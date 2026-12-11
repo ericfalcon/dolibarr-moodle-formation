@@ -49,6 +49,7 @@ if ($action == 'add' && $user->hasRight('gestionformation', 'creer')) {
     $seance->heure_fin = GETPOST('heure_fin', 'alpha') ?: null;
     $seance->lieu = GETPOST('lieu', 'alpha') ?: null;
     $seance->type_seance = GETPOST('type_seance', 'alpha') ?: 'presentiel';
+    $seance->fk_formateur = GETPOST('fk_formateur', 'int') > 0 ? GETPOST('fk_formateur', 'int') : null;
 
     $result = $seance->create($user);
     if ($result > 0) {
@@ -70,6 +71,7 @@ if ($action == 'update' && $user->hasRight('gestionformation', 'creer')) {
         $seance->heure_fin = GETPOST('heure_fin', 'alpha') ?: null;
         $seance->lieu = GETPOST('lieu', 'alpha') ?: null;
         $seance->type_seance = GETPOST('type_seance', 'alpha') ?: 'presentiel';
+    $seance->fk_formateur = GETPOST('fk_formateur', 'int') > 0 ? GETPOST('fk_formateur', 'int') : null;
 
         $result = $seance->update($user);
         if ($result > 0) {
@@ -127,17 +129,20 @@ if ($action != 'create' && $action != 'edit') {
 
     print '<div class="div-table-responsive">';
     print '<table class="liste centpercent">';
+    require_once DOL_DOCUMENT_ROOT . '/user/class/user.class.php';
+    $formateurs = [];
     print '<tr class="liste_titre">';
     print '<td>#</td>';
     print '<td>' . $langs->trans('DateSeance') . '</td>';
     print '<td>' . $langs->trans('HeureDebut') . ' - ' . $langs->trans('HeureFin') . '</td>';
     print '<td>' . $langs->trans('Lieu') . '</td>';
+    print '<td>' . $langs->trans('Formateur') . '</td>';
     print '<td>' . $langs->trans('TypeSeance') . '</td>';
     print '<td class="right"></td>';
     print '</tr>';
 
     if (empty($seances)) {
-        print '<tr><td colspan="6" class="opacitymedium">' . $langs->trans('NoRecordFound') . '</td></tr>';
+        print '<tr><td colspan="7" class="opacitymedium">' . $langs->trans('NoRecordFound') . '</td></tr>';
     }
 
     foreach ($seances as $s) {
@@ -146,6 +151,15 @@ if ($action != 'create' && $action != 'edit') {
         print '<td>' . dol_print_date($s->date_seance, 'day') . '</td>';
         print '<td>' . dol_escape_htmltag($s->heure_debut) . ' - ' . dol_escape_htmltag($s->heure_fin) . '</td>';
         print '<td>' . dol_escape_htmltag($s->lieu) . '</td>';
+        print '<td>';
+        if (!empty($s->fk_formateur)) {
+            if (!isset($formateurs[$s->fk_formateur])) {
+                $formateurs[$s->fk_formateur] = new User($db);
+                $formateurs[$s->fk_formateur]->fetch($s->fk_formateur);
+            }
+            print $formateurs[$s->fk_formateur]->getNomUrl(-1);
+        }
+        print '</td>';
         print '<td>' . $langs->trans('TypeSeance' . ($s->type_seance == 'presentiel' ? 'Presentiel' : 'DistancielSynchrone')) . '</td>';
         print '<td class="right">';
         print '<a class="button smallpaddingimp" href="' . $_SERVER['PHP_SELF'] . '?id=' . $fk_session . '&action=edit&seid=' . $s->id . '">' . $langs->trans('Modify') . '</a> ';
@@ -195,6 +209,12 @@ if ($action != 'create' && $action != 'edit') {
     print '<tr><td>' . $langs->trans('HeureDebut') . '</td><td><input type="time" name="heure_debut" value="' . ($isedit ? dol_escape_htmltag($editobj->heure_debut) : '') . '"></td></tr>';
     print '<tr><td>' . $langs->trans('HeureFin') . '</td><td><input type="time" name="heure_fin" value="' . ($isedit ? dol_escape_htmltag($editobj->heure_fin) : '') . '"></td></tr>';
     print '<tr><td>' . $langs->trans('Lieu') . '</td><td><input type="text" name="lieu" class="minwidth300" value="' . ($isedit ? dol_escape_htmltag($editobj->lieu) : '') . '"></td></tr>';
+    // Formateur (utilisateur Dolibarr) : signature de la feuille
+    // d'émargement et cadre E du BPF.
+    require_once DOL_DOCUMENT_ROOT . '/core/class/html.form.class.php';
+    $formuser = new Form($db);
+    print '<tr><td>' . $langs->trans('Formateur') . '</td><td>'
+        . $formuser->select_dolusers($isedit ? $editobj->fk_formateur : $user->id, 'fk_formateur', 1, null, 0, '', '', '0', 0, 0, '', 0, '', 'minwidth200') . '</td></tr>';
     print '<tr><td>' . $langs->trans('TypeSeance') . '</td><td>';
     print '<select name="type_seance">';
     print '<option value="presentiel"' . ($isedit && $editobj->type_seance == 'presentiel' ? ' selected' : '') . '>' . $langs->trans('TypeSeancePresentiel') . '</option>';

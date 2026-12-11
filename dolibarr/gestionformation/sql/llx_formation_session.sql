@@ -32,7 +32,7 @@ CREATE TABLE llx_formation_seance (
     heure_fin      TIME      DEFAULT NULL,
     lieu           VARCHAR(255) DEFAULT NULL,
     fk_formateur   INTEGER   DEFAULT NULL,
-    type_seance    ENUM('presentiel','distanciel_synchrone') NOT NULL DEFAULT 'presentiel',
+    type_seance    VARCHAR(24) NOT NULL DEFAULT 'presentiel',
     date_creation  DATETIME  NOT NULL,
     tms            TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     fk_user_creat  INTEGER   NOT NULL
@@ -49,7 +49,7 @@ CREATE TABLE llx_formation_inscription (
     email                  VARCHAR(255) NOT NULL,
     firstname              VARCHAR(128) DEFAULT NULL,
     lastname               VARCHAR(128) DEFAULT NULL,
-    statut                 ENUM('inscrit','present','absent','abandon','termine') NOT NULL DEFAULT 'inscrit',
+    statut                 VARCHAR(16) NOT NULL DEFAULT 'inscrit',
     fk_moodle_userid       INTEGER   DEFAULT NULL,
     fk_moodle_enrolment_id INTEGER   DEFAULT NULL,
     date_creation          DATETIME  NOT NULL,

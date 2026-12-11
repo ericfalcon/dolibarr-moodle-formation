@@ -23,9 +23,11 @@ class FakeDoliDB
         $sql = preg_replace('/^\s*--.*$/m', '', $sql);
         $sql = str_replace(['INTEGER AUTO_INCREMENT PRIMARY KEY', ') ENGINE=innodb'], ['INTEGER PRIMARY KEY AUTOINCREMENT', ')'], $sql);
         $sql = str_replace('llx_', MAIN_DB_PREFIX, $sql);
+        $sql = preg_replace('/ENUM\([^)]*\)/i', 'VARCHAR(32)', $sql);
+        $sql = str_ireplace(' ON UPDATE CURRENT_TIMESTAMP', '', $sql);
         foreach (array_filter(array_map('trim', explode(';', $sql))) as $statement) {
-            if (preg_match('/^ALTER TABLE (\w+) ADD INDEX (\w+) \((\w+)\)$/i', $statement, $m)) {
-                $statement = "CREATE INDEX {$m[2]} ON {$m[1]} ({$m[3]})";
+            if (preg_match('/^ALTER TABLE (\w+) ADD (UNIQUE )?INDEX (\w+) \(([\w, ]+)\)$/i', $statement, $m)) {
+                $statement = 'CREATE ' . $m[2] . "INDEX {$m[3]} ON {$m[1]} ({$m[4]})";
             }
             if ($this->pdo->exec($statement) === false) {
                 throw new RuntimeException('SQL invalide dans ' . $file . ' : ' . implode(' ', $this->pdo->errorInfo()));

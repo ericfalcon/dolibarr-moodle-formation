@@ -7,7 +7,7 @@ CREATE TABLE llx_formation (
     entity            INTEGER   DEFAULT 1 NOT NULL,
     ref               VARCHAR(64)  NOT NULL,
     label             VARCHAR(255) NOT NULL,
-    modalite          ENUM('presentiel','distanciel','mixte') NOT NULL DEFAULT 'presentiel',
+    modalite          VARCHAR(16) NOT NULL DEFAULT 'presentiel',
     fk_product        INTEGER   DEFAULT NULL,
     fk_moodle_course  INTEGER   DEFAULT NULL,
     description       TEXT,

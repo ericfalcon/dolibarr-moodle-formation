@@ -32,7 +32,7 @@ class modGestionFormation extends DolibarrModules
         $this->editor_name = 'Eric Falcon';
         $this->editor_url = 'https://ericfalcon.fr';
 
-        $this->version = '0.12.0';
+        $this->version = '0.13.0';
         $this->const_name = 'MAIN_MODULE_' . strtoupper($this->name);
 
         $this->picto = 'generic';
@@ -188,6 +188,22 @@ class modGestionFormation extends DolibarrModules
             'position' => 103,
             'enabled'  => '$conf->gestionformation->enabled',
             'perms'    => '$user->hasRight("gestionformation", "creer")',
+            'target'   => '',
+            'user'     => 2,
+        ];
+        $r++;
+
+        $this->menu[$r] = [
+            'fk_menu'  => 'fk_mainmenu=gestionformation',
+            'type'     => 'left',
+            'titre'    => 'Bpf',
+            'mainmenu' => 'gestionformation',
+            'leftmenu' => 'gestionformation_bpf',
+            'url'      => '/gestionformation/bpf.php',
+            'langs'    => 'gestionformation@gestionformation',
+            'position' => 105,
+            'enabled'  => '$conf->gestionformation->enabled',
+            'perms'    => '$user->hasRight("gestionformation", "lire")',
             'target'   => '',
             'user'     => 2,
         ];
