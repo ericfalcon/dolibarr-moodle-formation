@@ -358,6 +358,12 @@ MoodlePluginUpdateStep1=Download the Moodle plugin %s
 MoodlePluginUpdateStep2=Open the Moodle plugin installer (Moodle administrator login required) and drop the zip there
 MoodlePluginUpdateStep3=Confirm the database upgrade offered by Moodle, then run this connection test again.
 MoodlePluginUpToDate=The installed Moodle plugin is up to date.
+MoodlePluginBoxTitle=Moodle plugin
+MoodlePluginBoxIntro=only needed for synchronisation with Moodle or IOMAD. It is shipped with this module: download it here, without going through the server files.
+OpenMoodlePluginInstaller=Open the Moodle plugin installer
+MoodlePluginInstallStep1=Download the plugin (zip file) with the button above.
+MoodlePluginInstallStep2=In Moodle, logged in as administrator: Site administration > Plugins > Install plugins, then drop the zip.
+MoodlePluginInstallStep3=Confirm the installation offered by Moodle, then create the token (instructions at the bottom of this page) and test the connection.
 
 # French annual training report (BPF, cerfa 10443)
 Bpf=BPF

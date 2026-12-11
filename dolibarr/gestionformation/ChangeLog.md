@@ -5,6 +5,7 @@
 - Préparation de la diffusion sur DoliStore : traduction anglaise (en_US), icône du module, versions minimales déclarées (Dolibarr 18, PHP 7.4), README, ChangeLog et licence dans le module, archive `module_gestionformation-x.y.z.zip`.
 - QR codes d'émargement générés sur le serveur (TCPDF fourni avec Dolibarr) au lieu d'une bibliothèque chargée depuis un CDN externe.
 - Scripts `scripts/*.php` utilisables en ligne de commande uniquement.
+- Téléchargement du plugin Moodle en tête de la page de configuration, avec les étapes d'installation et un lien vers l'installateur de plugins Moodle.
 
 ## 0.14.0 — 2026-12-11
 
