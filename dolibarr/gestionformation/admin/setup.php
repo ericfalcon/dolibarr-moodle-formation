@@ -36,6 +36,7 @@ if ($action == 'update') {
     // à toute l'instance, comme le compteur de FormationMailThrottle.
     dolibarr_set_const($db, 'GESTIONFORMATION_MAIL_MAX_PER_MINUTE', $maxmails > 0 ? $maxmails : 25, 'chaine', 0, '', 0);
     dolibarr_set_const($db, 'GESTIONFORMATION_SIGNATURE_REQUIRED', GETPOST('GESTIONFORMATION_SIGNATURE_REQUIRED', 'int') ? 1 : 0, 'chaine', 0, '', $conf->entity);
+    dolibarr_set_const($db, 'GESTIONFORMATION_LHEO_APPRENTISSAGE_KEY', trim(GETPOST('GESTIONFORMATION_LHEO_APPRENTISSAGE_KEY', 'alphanohtml')), 'chaine', 0, '', $conf->entity);
 
     setEventMessages($langs->trans('SetupSaved'), null);
     header('Location: setup.php');
@@ -96,6 +97,10 @@ print '</td></tr>';
 
 print '<tr class="oddeven"><td>' . $langs->trans('SignatureRequiredSetting') . '<br><span class="opacitymedium small">' . $langs->trans('SignatureRequiredSettingHelp') . '</span></td><td>';
 print '<input type="checkbox" name="GESTIONFORMATION_SIGNATURE_REQUIRED" value="1"' . (getDolGlobalInt('GESTIONFORMATION_SIGNATURE_REQUIRED', 1) ? ' checked' : '') . '>';
+print '</td></tr>';
+
+print '<tr class="oddeven"><td>' . $langs->trans('LheoApprentissageKey') . '<br><span class="opacitymedium small">' . $langs->trans('LheoApprentissageKeyHelp') . '</span></td><td>';
+print '<input type="password" name="GESTIONFORMATION_LHEO_APPRENTISSAGE_KEY" class="minwidth400" value="' . dol_escape_htmltag(getDolGlobalString('GESTIONFORMATION_LHEO_APPRENTISSAGE_KEY')) . '" autocomplete="new-password">';
 print '</td></tr>';
 
 print '</table>';

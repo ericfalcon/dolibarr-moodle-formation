@@ -57,6 +57,21 @@ class FakeDoliDB
         return str_replace("'", "''", (string) $string);
     }
 
+    public function begin()
+    {
+        return $this->pdo->beginTransaction() ? 1 : 0;
+    }
+
+    public function commit()
+    {
+        return $this->pdo->commit() ? 1 : 0;
+    }
+
+    public function rollback()
+    {
+        return $this->pdo->rollBack() ? 1 : 0;
+    }
+
     public function lasterror()
     {
         return implode(' ', $this->pdo->errorInfo());

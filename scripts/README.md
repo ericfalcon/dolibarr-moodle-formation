@@ -38,6 +38,19 @@ téléchargement depuis l'écran de configuration du module.
 Installation : Moodle → Administration du site → Plugins → Installer un
 plugin → uploader ce zip.
 
+## `sync_editeur_lheo.sh`
+
+Copie l'[éditeur LHEO / EDOF](https://github.com/ericfalcon/editeur-LHEO) dans `dolibarr/gestionformation/lheo/`, à une version figée (étiquette Git, `v2.9.0` par défaut) :
+
+```bash
+./scripts/sync_editeur_lheo.sh          # version par défaut
+./scripts/sync_editeur_lheo.sh v2.10.0  # autre version
+```
+
+Le dépôt de l'éditeur n'est pas modifié. La copie est adaptée par le script, de façon reproductible : relais `lheo_proxy.php` du module à la place du Worker Cloudflare (qui n'accepte que `ericfalcon.github.io`), suivi Matomo retiré, mode d'emploi ouvert dans un nouvel onglet. Le script s'arrête si l'éditeur a changé au point que ces adaptations ne s'appliquent plus.
+
+Après une mise à jour, lancer `vendor/bin/phpunit` : `LheoTest` vérifie que les fiches pré-remplies par le module ont toujours les mêmes champs que celles de l'éditeur.
+
 ## Après une modification de version
 
 Si tu changes `$plugin->release` (Moodle) ou `$this->version` (Dolibarr),
