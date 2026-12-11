@@ -85,9 +85,9 @@ const problems = [];
     check(problems, !!frame, 'éditeur LHEO chargé');
     if (frame) {
       await frame.evaluate(() => { const L = window._lheo; const c = L.cat; c.push({ id: 'ci1', intitule: 'Essai CI', actions: [] }); L.cat = c; L.persist(); });
-      await p.waitForFunction(() => /Enregistré/.test(document.getElementById('gf-lheo-status').textContent), null, { timeout: 15000 }).catch(() => {});
+      await p.waitForFunction(() => /Enregistré|Saved/.test(document.getElementById('gf-lheo-status').textContent), null, { timeout: 15000 }).catch(() => {});
       const st = await p.textContent('#gf-lheo-status');
-      check(problems, /Enregistré/.test(st), 'sauvegarde LHEO dans Dolibarr (« ' + st.trim() + ' »)');
+      check(problems, /Enregistré|Saved/.test(st), 'sauvegarde LHEO dans Dolibarr (« ' + st.trim() + ' »)');
       // Rechargement : le catalogue revient de Dolibarr.
       await p.evaluate(() => localStorage.clear());
       await p.reload();
