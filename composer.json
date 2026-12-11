@@ -4,7 +4,8 @@
     "type": "project",
     "license": "GPL-3.0-or-later",
     "require-dev": {
-        "phpunit/phpunit": "^9.6"
+        "phpunit/phpunit": "^9.6",
+        "tecnickcom/tcpdf": "^6.7"
     },
     "config": {
         "sort-packages": true,

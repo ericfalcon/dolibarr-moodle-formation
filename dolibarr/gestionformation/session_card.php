@@ -367,6 +367,7 @@ gestionformation_breadcrumb([
 ]);
 
 $titleactions = '<a class="butAction" href="seance.php?id=' . $session->id . '">' . $langs->trans('Seances') . '</a>';
+$titleactions .= ' <a class="butAction" href="emargement_pdf.php?session=' . $session->id . '" target="_blank" rel="noopener">' . $langs->trans('EmargementPdfSessionButton') . '</a>';
 if ($formation->hasElearningComponent() && !empty($formation->fk_moodle_course)) {
     $titleactions .= ' <a class="butAction" href="progression.php?id=' . $session->id . '">' . $langs->trans('ProgressTracking') . '</a>';
 }

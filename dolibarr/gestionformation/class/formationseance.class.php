@@ -139,4 +139,51 @@ class FormationSeance extends CommonObject
         }
         return $result;
     }
+
+    /**
+     * Enregistre la signature du formateur pour cette séance (remplace
+     * une signature précédente). Les colonnes de signature sont hors de
+     * $fields pour ne pas charger l'image à chaque fetch() de séance.
+     *
+     * @param User               $user Utilisateur Dolibarr qui signe
+     * @param FormationSignature $sig  Signature déjà validée
+     * @return bool
+     */
+    public function setFormateurSignature(User $user, FormationSignature $sig): bool
+    {
+        $sql = 'UPDATE ' . MAIN_DB_PREFIX . $this->table_element . ' SET';
+        $sql .= " formateur_signature_png = '" . $this->db->escape($sig->base64) . "',";
+        $sql .= " formateur_signature_sha256 = '" . $this->db->escape($sig->sha256) . "',";
+        $sql .= " formateur_signature_date = '" . $this->db->idate(dol_now()) . "',";
+        $sql .= ' fk_user_signature_formateur = ' . (int) $user->id;
+        $sql .= ' WHERE rowid = ' . (int) $this->id;
+
+        if (!$this->db->query($sql)) {
+            $this->error = $this->db->lasterror();
+            return false;
+        }
+        return true;
+    }
+
+    /**
+     * Signature du formateur pour cette séance.
+     *
+     * @return array{png:string,sha256:string,date:int,fk_user:int}|null null si non signée
+     */
+    public function fetchFormateurSignature(): ?array
+    {
+        $sql = 'SELECT formateur_signature_png, formateur_signature_sha256, formateur_signature_date, fk_user_signature_formateur';
+        $sql .= ' FROM ' . MAIN_DB_PREFIX . $this->table_element . ' WHERE rowid = ' . (int) $this->id;
+        $resql = $this->db->query($sql);
+        $obj = $resql ? $this->db->fetch_object($resql) : null;
+        if (!$obj || empty($obj->formateur_signature_png)) {
+            return null;
+        }
+        return [
+            'png'     => $obj->formateur_signature_png,
+            'sha256'  => $obj->formateur_signature_sha256,
+            'date'    => $this->db->jdate($obj->formateur_signature_date),
+            'fk_user' => (int) $obj->fk_user_signature_formateur,
+        ];
+    }
 }

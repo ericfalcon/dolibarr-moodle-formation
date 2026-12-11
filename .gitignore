@@ -24,6 +24,7 @@ Thumbs.db
 
 # Logs
 *.log
+.phpunit.result.cache
 
 # Généré par l'initialisation PHPUnit de Moodle
 /moodle/local_dolibarrsync/phpunit.xml

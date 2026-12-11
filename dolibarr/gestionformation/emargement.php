@@ -276,12 +276,32 @@ print '<tr><td>' . $langs->trans('Lieu') . '</td><td>' . dol_escape_htmltag($sea
 print '</table>';
 
 $existingemargements = (new FormationEmargement($db))->fetchAllForSeance($seance->id);
+$showsignatures = $seance->type_seance != 'distanciel_synchrone';
+$existingsignatures = $showsignatures ? (new FormationEmargement($db))->fetchSignaturesForSeance($seance->id) : [];
+$cansign = $showsignatures && $user->hasRight('gestionformation', 'creer');
 
 if ($seance->type_seance == 'distanciel_synchrone') {
     print '<div class="right"><a class="button" href="' . $_SERVER['PHP_SELF'] . '?id=' . $seance->id . '&action=refreshmoodle&token=' . newToken() . '">' . $langs->trans('RefreshFromMoodle') . '</a></div>';
     print '<br><p class="opacitymedium">' . $langs->trans('EmargementDistancielHelp') . '</p>';
 } else {
     print '<br><p class="opacitymedium">' . $langs->trans('EmargementPresentielHelp') . '</p>';
+
+    // Signature du formateur et feuille PDF signée.
+    $formateursig = $seance->fetchFormateurSignature();
+    print '<div class="gf-signature-toolbar" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:10px 0;">';
+    print '<span><strong>' . $langs->trans('SignatureFormateurTitle') . ' :</strong> ';
+    if ($formateursig) {
+        print '<img src="' . dol_escape_htmltag($formateursig['png']) . '" alt="" style="height:40px;vertical-align:middle;border:1px solid #ddd;background:#fff;"> ';
+        print '<span class="opacitymedium">' . dol_print_date($formateursig['date'], 'dayhour') . '</span>';
+    } else {
+        print '<span class="opacitymedium">' . $langs->trans('NotSignedYet') . '</span>';
+        if ($cansign) {
+            print ' <a class="button smallpaddingimp" href="' . gestionformation_url('emargement_sign.php') . '?seance=' . $seance->id . '&role=formateur">' . $langs->trans('SignAsFormateur') . '</a>';
+        }
+    }
+    print '</span>';
+    print '<a class="button" href="' . gestionformation_url('emargement_pdf.php') . '?seance=' . $seance->id . '" target="_blank" rel="noopener">' . img_picto('', 'pdf') . ' ' . $langs->trans('EmargementPdfButton') . '</a>';
+    print '</div>';
 
     // Liens personnels d'émargement self-service, avec QR code rendu
     // ENTIÈREMENT côté navigateur (bibliothèque JS chargée depuis un
@@ -368,13 +388,16 @@ print '<td>' . $langs->trans('Lastname') . '</td>';
 print '<td>' . $langs->trans('Firstname') . '</td>';
 print '<td>' . $langs->trans('Methode') . '</td>';
 print '<td>' . ($seance->type_seance == 'distanciel_synchrone' ? $langs->trans('ConnectionTimeToday') : $langs->trans('DateHeureSignature')) . '</td>';
+if ($showsignatures) {
+    print '<td>' . $langs->trans('Signature') . '</td>';
+}
 if ($user->hasRight('gestionformation', 'admin_sync')) {
     print '<td class="right"></td>';
 }
 print '</tr>';
 
 if (empty($inscriptions)) {
-    print '<tr><td colspan="5" class="opacitymedium">' . $langs->trans('NoRecordFound') . '</td></tr>';
+    print '<tr><td colspan="7" class="opacitymedium">' . $langs->trans('NoRecordFound') . '</td></tr>';
 }
 
 $methodelabels = [
@@ -411,6 +434,16 @@ foreach ($inscriptions as $insc) {
         print dol_print_date($existing->date_heure_signature, 'dayhour');
     }
     print '</td>';
+
+    if ($showsignatures) {
+        print '<td>';
+        if (isset($existingsignatures[$insc->id])) {
+            print '<img src="' . dol_escape_htmltag($existingsignatures[$insc->id]['png']) . '" alt="' . dol_escape_htmltag($langs->trans('Signature')) . '" style="height:36px;border:1px solid #ddd;background:#fff;">';
+        } elseif ($cansign && $insc->statut != 'abandon') {
+            print '<a class="button smallpaddingimp" href="' . gestionformation_url('emargement_sign.php') . '?seance=' . $seance->id . '&role=participant&iid=' . $insc->id . '">' . $langs->trans('SignOnThisDevice') . '</a>';
+        }
+        print '</td>';
+    }
 
     if ($user->hasRight('gestionformation', 'admin_sync')) {
         print '<td class="right">';

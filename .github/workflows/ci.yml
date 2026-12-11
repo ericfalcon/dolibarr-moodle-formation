@@ -51,6 +51,9 @@ jobs:
           zipname=$(php -r 'echo json_decode(file_get_contents("dolibarr/gestionformation/moodle_plugin/version.json"), true)["zip_filename"];')
           release=$(grep -oP "release\s*=\s*'\K[^']+" moodle/local_dolibarrsync/version.php)
           test "$zipname" = "local_dolibarrsync-$release.zip" || { echo "::error::version.json ($zipname) ne correspond pas à la version du plugin ($release)"; exit 1; }
+          build=$(php -r 'echo json_decode(file_get_contents("dolibarr/gestionformation/moodle_plugin/version.json"), true)["build"] ?? "";')
+          pluginbuild=$(grep -oP "plugin->version\s*=\s*\K[0-9]+" moodle/local_dolibarrsync/version.php)
+          test "$build" = "$pluginbuild" || { echo "::error::version.json build ($build) ne correspond pas à \$plugin->version ($pluginbuild)"; exit 1; }
           mkdir -p /tmp/embedded
           unzip -q "dolibarr/gestionformation/moodle_plugin/current/$zipname" -d /tmp/embedded
           diff -r /tmp/embedded/local_dolibarrsync moodle/local_dolibarrsync \

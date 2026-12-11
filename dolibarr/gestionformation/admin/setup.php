@@ -35,6 +35,7 @@ if ($action == 'update') {
     // Global (entité 0) : la limite est celle du compte d'envoi, commune
     // à toute l'instance, comme le compteur de FormationMailThrottle.
     dolibarr_set_const($db, 'GESTIONFORMATION_MAIL_MAX_PER_MINUTE', $maxmails > 0 ? $maxmails : 25, 'chaine', 0, '', 0);
+    dolibarr_set_const($db, 'GESTIONFORMATION_SIGNATURE_REQUIRED', GETPOST('GESTIONFORMATION_SIGNATURE_REQUIRED', 'int') ? 1 : 0, 'chaine', 0, '', $conf->entity);
 
     setEventMessages($langs->trans('SetupSaved'), null);
     header('Location: setup.php');
@@ -93,10 +94,17 @@ print '<tr class="oddeven"><td>' . $langs->trans('MailMaxPerMinute') . '<br><spa
 print '<input type="number" min="1" name="GESTIONFORMATION_MAIL_MAX_PER_MINUTE" class="width75" value="' . getDolGlobalInt('GESTIONFORMATION_MAIL_MAX_PER_MINUTE', 25) . '">';
 print '</td></tr>';
 
+print '<tr class="oddeven"><td>' . $langs->trans('SignatureRequiredSetting') . '<br><span class="opacitymedium small">' . $langs->trans('SignatureRequiredSettingHelp') . '</span></td><td>';
+print '<input type="checkbox" name="GESTIONFORMATION_SIGNATURE_REQUIRED" value="1"' . (getDolGlobalInt('GESTIONFORMATION_SIGNATURE_REQUIRED', 1) ? ' checked' : '') . '>';
+print '</td></tr>';
+
 print '</table>';
 
 print '<div class="center"><br><input type="submit" class="button button-save" value="' . $langs->trans('Save') . '"></div>';
 print '</form>';
+
+$manifestpath = __DIR__ . '/../moodle_plugin/version.json';
+$manifest = file_exists($manifestpath) ? json_decode(file_get_contents($manifestpath), true) : null;
 
 // Bloc de test de connexion / détection de capacités.
 print '<br><div class="fichecenter">';
@@ -121,11 +129,26 @@ if ($action == 'testconnection') {
             . dol_escape_htmltag($capabilities['plugin_version']) . '</td></tr>';
         print '<tr class="oddeven"><td>Features</td><td>' . implode(', ', array_map('dol_escape_htmltag', $capabilities['features'])) . '</td></tr>';
         print '</table>';
+
+        // Comparaison avec le plugin embarqué dans ce module. On ne peut
+        // pas installer à distance (Moodle l'interdit à juste titre) :
+        // on fournit le zip et le lien direct vers l'installateur Moodle.
+        $installedbuild = (int) ($capabilities['plugin_version'] ?? 0);
+        $embeddedbuild = (int) ($manifest['build'] ?? 0);
+        if ($embeddedbuild > 0 && $installedbuild > 0 && $installedbuild < $embeddedbuild) {
+            $moodleurl = rtrim(getDolGlobalString('MOODLESYNC_URL'), '/');
+            print '<div class="warning" style="margin-top: 10px;">';
+            print $langs->trans('MoodlePluginOutdated', dol_escape_htmltag($capabilities['plugin_version']), dol_escape_htmltag($manifest['version'] . ' (' . $embeddedbuild . ')'));
+            print '<ol style="margin: 8px 0 0 20px;">';
+            print '<li><a href="' . gestionformation_url('../moodle_plugin_download.php') . '">' . $langs->trans('MoodlePluginUpdateStep1', dol_escape_htmltag($manifest['version'])) . '</a></li>';
+            print '<li><a href="' . dol_escape_htmltag($moodleurl . '/admin/tool/installaddon/index.php') . '" target="_blank" rel="noopener">' . $langs->trans('MoodlePluginUpdateStep2') . '</a></li>';
+            print '<li>' . $langs->trans('MoodlePluginUpdateStep3') . '</li>';
+            print '</ol></div>';
+        } elseif ($embeddedbuild > 0 && $installedbuild >= $embeddedbuild) {
+            print '<div class="ok" style="margin-top: 10px;">' . $langs->trans('MoodlePluginUpToDate') . '</div>';
+        }
     }
 }
-
-$manifestpath = __DIR__ . '/../moodle_plugin/version.json';
-$manifest = file_exists($manifestpath) ? json_decode(file_get_contents($manifestpath), true) : null;
 
 print '<p style="margin-top: 15px;">';
 if ($manifest) {
