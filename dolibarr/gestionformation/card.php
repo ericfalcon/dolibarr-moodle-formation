@@ -279,6 +279,7 @@ if ($action == 'create' || $action == 'edit') {
     if ($user->hasRight('gestionformation', 'creer')) {
         print '<a class="butAction" href="' . $_SERVER['PHP_SELF'] . '?id=' . $object->id . '&action=edit">' . $langs->trans('Modify') . '</a>';
     }
+    print '<a class="butAction" href="' . dol_buildpath('/gestionformation/lheo.php', 1) . '?formation=' . $object->id . '">' . $langs->trans('LheoFiche') . '</a>';
     if (empty($object->fk_product) && $user->hasRight('gestionformation', 'creer')) {
         print '<a class="butAction" href="' . $_SERVER['PHP_SELF'] . '?id=' . $object->id . '&action=createproduct&token=' . newToken() . '">' . $langs->trans('CreateLinkedProduct') . '</a>';
     }

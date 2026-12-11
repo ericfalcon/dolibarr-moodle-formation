@@ -483,3 +483,20 @@ BpfObjectif_vae=Accompagnement à la VAE
 NsfSpecialite=Spécialité de formation (NSF)
 NsfLibellePlaceholder=Libellé, ex. Informatique, traitement de l'information
 Formateur=Formateur
+
+# Éditeur LHEO / EDOF embarqué
+LheoEditor=Éditeur LHEO / EDOF
+LheoFiche=Fiche LHEO / EDOF
+LheoSaveToDolibarr=Enregistrer dans Dolibarr
+LheoSaved=Enregistré dans Dolibarr à
+LheoSaving=Enregistrement…
+LheoUnsaved=Modifications non enregistrées
+LheoReadOnly=Lecture seule : les modifications ne seront pas enregistrées dans Dolibarr
+LheoErrorSave=Échec de l'enregistrement des fiches LHEO dans Dolibarr
+LheoErrorLoad=Impossible de charger les fiches LHEO enregistrées
+LheoErrorFormat=Catalogue LHEO invalide
+LheoErrorDuplicate=Deux fiches LHEO portent le même identifiant
+LheoNoFicheForFormation=Aucune fiche LHEO n'est encore reliée à cette formation.
+LheoHelp=Les fiches sont enregistrées dans Dolibarr au fur et à mesure de la saisie. Une fiche ouverte depuis une formation est pré-remplie avec son intitulé, sa durée, son prix, son code NSF, l'organisme et les sessions à venir.
+LheoApprentissageKey=Clé de l'API apprentissage (éditeur LHEO)
+LheoApprentissageKeyHelp=Facultatif : permet à l'éditeur LHEO de reprendre les informations d'une certification RNCP. Clé à demander sur api.apprentissage.beta.gouv.fr.

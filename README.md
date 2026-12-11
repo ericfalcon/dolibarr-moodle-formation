@@ -39,7 +39,7 @@ Le cahier des charges technique complet est disponible dans [`docs/cahier_des_ch
 - [x] Compatibilité PostgreSQL du schéma (MySQL/MariaDB et PostgreSQL)
 - [ ] Support IOMAD avancé (Company, licences, reporting par entreprise)
 - [ ] Rollover de session, synchronisation de suppression
-- [ ] Pont EDOF/LHEO
+- [x] Éditeur LHEO / EDOF intégré (copie figée du projet [editeur-LHEO](https://github.com/ericfalcon/editeur-LHEO)) : fiches enregistrées dans Dolibarr, pré-remplies depuis la formation, ses sessions et la société
 
 ### Tests et intégration continue
 
@@ -47,7 +47,7 @@ Chaque push sur `main` et chaque pull request lancent [GitHub Actions](.github/w
 
 | Tâche | Contenu |
 |---|---|
-| Dolibarr (PHP 7.4, 8.1, 8.3, 8.4) | syntaxe PHP du module, tests unitaires `tests/dolibarr` (limiteur d'emails, créneau d'émargement, client `MoodleApi`) |
+| Dolibarr (PHP 7.4, 8.1, 8.3, 8.4) | syntaxe PHP du module, tests unitaires `tests/dolibarr` (limiteur d'emails, créneau d'émargement, client `MoodleApi`, BPF, éditeur LHEO) |
 | Empaquetage | construction des deux zips, vérification que le zip Moodle embarqué correspond aux sources |
 | Moodle 4.5 (PHP 8.1, 8.3) | `moodle-plugin-ci` : syntaxe, norme de codage Moodle, PHPDoc, validation, tests PHPUnit du plugin |
 
