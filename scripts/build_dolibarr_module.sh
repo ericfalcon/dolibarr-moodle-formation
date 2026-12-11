@@ -35,7 +35,7 @@ trap 'rm -rf "$TMP_DIR"' EXIT
 # depuis l'écran de configuration (section 5.7 du cahier des charges).
 cp -r "$SRC_DIR" "$TMP_DIR/gestionformation"
 
-ZIP_NAME="gestionformation-${VERSION}.zip"
+ZIP_NAME="module_gestionformation-${VERSION}.zip"
 ZIP_PATH="$DIST_DIR/$ZIP_NAME"
 
 rm -f "$ZIP_PATH"

@@ -32,10 +32,10 @@ class modGestionFormation extends DolibarrModules
         $this->editor_name = 'Eric Falcon';
         $this->editor_url = 'https://ericfalcon.fr';
 
-        $this->version = '0.14.0';
+        $this->version = '0.15.0';
         $this->const_name = 'MAIN_MODULE_' . strtoupper($this->name);
 
-        $this->picto = 'generic';
+        $this->picto = 'gestionformation@gestionformation';
 
         // Tables SQL créées par le module.
         $this->module_parts = [];
@@ -47,6 +47,10 @@ class modGestionFormation extends DolibarrModules
         // Convention Dolibarr : le nom de fichier SANS préfixe "admin/",
         // Dolibarr le résout automatiquement vers /gestionformation/admin/setup.php
         $this->config_page_url = ['setup.php@gestionformation'];
+
+        // Version minimale testée : Dolibarr 18 (et jusqu'à 21) ; PHP 7.4 à 8.4.
+        $this->need_dolibarr_version = [18, 0];
+        $this->phpmin = [7, 4];
 
         $this->depends = [];
         $this->requiredby = [];
@@ -135,7 +139,7 @@ class modGestionFormation extends DolibarrModules
             'fk_menu'  => '',
             'type'     => 'top',
             'titre'    => 'GestionFormation',
-            'prefix'   => img_picto('', 'generic', 'class="paddingright pictofixedwidth"'),
+            'prefix'   => img_picto('', 'gestionformation@gestionformation', 'class="paddingright pictofixedwidth"'),
             'mainmenu' => 'gestionformation',
             'url'      => '/gestionformation/list.php',
             'langs'    => 'gestionformation@gestionformation',

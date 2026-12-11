@@ -72,6 +72,29 @@ gestionformation_breadcrumb([
 
 print load_fiche_titre($page_name, '', 'title_setup');
 
+$manifestpath = __DIR__ . '/../moodle_plugin/version.json';
+$manifest = file_exists($manifestpath) ? json_decode(file_get_contents($manifestpath), true) : null;
+
+// Plugin Moodle : téléchargement direct depuis Dolibarr, en tête de page
+// pour que l'administrateur n'ait pas à le chercher sur le serveur.
+if ($manifest) {
+    $moodleurl = rtrim(getDolGlobalString('MOODLESYNC_URL'), '/');
+    print '<div class="info" style="margin-bottom: 15px;">';
+    print '<strong>' . $langs->trans('MoodlePluginBoxTitle') . '</strong> — ' . $langs->trans('MoodlePluginBoxIntro');
+    print '<div style="margin: 10px 0;"><a class="button" href="' . gestionformation_url('../moodle_plugin_download.php') . '">'
+        . img_picto('', 'download', 'class="pictofixedwidth"') . $langs->trans('DownloadMoodlePlugin') . ' (v' . dol_escape_htmltag($manifest['version']) . ')</a>';
+    if ($moodleurl !== '') {
+        print ' <a class="button" href="' . dol_escape_htmltag($moodleurl . '/admin/tool/installaddon/index.php') . '" target="_blank" rel="noopener">'
+            . $langs->trans('OpenMoodlePluginInstaller') . '</a>';
+    }
+    print '</div>';
+    print '<ol style="margin: 0 0 0 20px;">';
+    print '<li>' . $langs->trans('MoodlePluginInstallStep1') . '</li>';
+    print '<li>' . $langs->trans('MoodlePluginInstallStep2') . '</li>';
+    print '<li>' . $langs->trans('MoodlePluginInstallStep3') . '</li>';
+    print '</ol></div>';
+}
+
 print '<form method="POST" action="' . $_SERVER['PHP_SELF'] . '">';
 print '<input type="hidden" name="token" value="' . newToken() . '">';
 print '<input type="hidden" name="action" value="update">';
@@ -107,9 +130,6 @@ print '</table>';
 
 print '<div class="center"><br><input type="submit" class="button button-save" value="' . $langs->trans('Save') . '"></div>';
 print '</form>';
-
-$manifestpath = __DIR__ . '/../moodle_plugin/version.json';
-$manifest = file_exists($manifestpath) ? json_decode(file_get_contents($manifestpath), true) : null;
 
 // Bloc de test de connexion / détection de capacités.
 print '<br><div class="fichecenter">';
