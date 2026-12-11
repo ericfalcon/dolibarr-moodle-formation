@@ -7,7 +7,7 @@
 
 ## Avant de soumettre
 
-- [ ] **Numéro du module (`numero = 193066`)** : vérifier qu'il est réservé à ce module dans la liste officielle des numéros de modules du wiki Dolibarr (page « List of modules id »), sinon en réserver un et le remplacer partout. Ce numéro sert aussi de préfixe aux droits (19306601…) et aux clés `Module193066Name` / `Module193066Desc` des fichiers de langue.
+- [x] **Numéro du module : 193066**, pris dans la plage réservée 193063 à 193082 (193063 à 193065 : modules Attestation SAP). Il sert aussi de préfixe aux droits (19306601…) et aux clés `Module193066Name` / `Module193066Desc` des fichiers de langue.
 - [ ] Compte vendeur DoliStore, prix, catégorie (suggestion : Ressources humaines / Formation).
 - [ ] Relire les règles de validation de DoliStore : elles n'ont pas pu être consultées pendant la préparation (site inaccessible depuis l'environnement de travail).
 
