@@ -118,4 +118,49 @@ class FormationEmargement extends CommonObject
         }
         return $result;
     }
+
+    /**
+     * Ajoute la signature manuscrite à cet émargement. Colonnes hors de
+     * $fields : l'image n'est chargée que lorsqu'on en a besoin.
+     *
+     * @param FormationSignature $sig       Signature déjà validée
+     * @param string|null        $useragent Navigateur utilisé
+     * @return bool
+     */
+    public function setSignature(FormationSignature $sig, ?string $useragent = null): bool
+    {
+        $sql = 'UPDATE ' . MAIN_DB_PREFIX . $this->table_element . ' SET';
+        $sql .= " signature_png = '" . $this->db->escape($sig->base64) . "',";
+        $sql .= " signature_sha256 = '" . $this->db->escape($sig->sha256) . "',";
+        $sql .= ' user_agent = ' . ($useragent ? "'" . $this->db->escape(dol_trunc($useragent, 255, 'right', 'UTF-8', 1)) . "'" : 'NULL');
+        $sql .= ' WHERE rowid = ' . (int) $this->id;
+
+        if (!$this->db->query($sql)) {
+            $this->error = $this->db->lasterror();
+            return false;
+        }
+        return true;
+    }
+
+    /**
+     * Signatures des participants d'une séance, indexées par fk_inscription.
+     *
+     * @param int $fkseance
+     * @return array<int,array{png:string,sha256:string}>
+     */
+    public function fetchSignaturesForSeance(int $fkseance): array
+    {
+        $result = [];
+        $sql = 'SELECT fk_inscription, signature_png, signature_sha256 FROM ' . MAIN_DB_PREFIX . $this->table_element;
+        $sql .= ' WHERE fk_seance = ' . (int) $fkseance . ' AND signature_png IS NOT NULL';
+        $sql .= ' AND entity IN (' . getEntity($this->element) . ')';
+
+        $resql = $this->db->query($sql);
+        if ($resql) {
+            while ($obj = $this->db->fetch_object($resql)) {
+                $result[(int) $obj->fk_inscription] = ['png' => $obj->signature_png, 'sha256' => $obj->signature_sha256];
+            }
+        }
+        return $result;
+    }
 }
