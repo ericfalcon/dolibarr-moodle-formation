@@ -1,9 +1,23 @@
 <?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
 namespace local_dolibarrsync\external;
 
 defined('MOODLE_INTERNAL') || die();
 
-require_once($CFG->libdir . '/externallib.php');
 require_once($CFG->dirroot . '/group/lib.php');
 require_once($CFG->dirroot . '/enrol/manual/lib.php');
 
@@ -16,26 +30,65 @@ require_once($CFG->dirroot . '/enrol/manual/lib.php');
  *
  * Retourne un résultat structuré unique pour éviter les allers-retours
  * multiples côté Dolibarr.
+ *
+ * @package    local_dolibarrsync
+ * @copyright  2026 Eric Falcon
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-class enrol_user extends \external_api {
-
+class enrol_user extends \core_external\external_api {
+    /**
+     * Paramètres de la fonction externe.
+     *
+     * @return \core_external\external_function_parameters
+     */
     public static function execute_parameters() {
-        return new \external_function_parameters([
-            'courseid'      => new \external_value(PARAM_INT, 'ID du cours Moodle'),
-            'useremail'     => new \external_value(PARAM_EMAIL, 'E-mail du participant (clé de matching)'),
-            'userfirstname' => new \external_value(PARAM_TEXT, 'Prénom (utilisé seulement si création de compte)'),
-            'userlastname'  => new \external_value(PARAM_TEXT, 'Nom (utilisé seulement si création de compte)'),
-            'groupname'     => new \external_value(PARAM_TEXT, 'Nom du groupe (généré côté Dolibarr, ex. Session_2026-07)'),
-            'timestart'     => new \external_value(PARAM_INT, 'Timestamp Unix de début d\'inscription', VALUE_DEFAULT, 0),
-            'timeend'       => new \external_value(PARAM_INT, 'Timestamp Unix de fin d\'inscription', VALUE_DEFAULT, 0),
+        return new \core_external\external_function_parameters([
+            'courseid'      => new \core_external\external_value(PARAM_INT, 'ID du cours Moodle'),
+            'useremail'     => new \core_external\external_value(PARAM_EMAIL, 'E-mail du participant (clé de matching)'),
+            'userfirstname' => new \core_external\external_value(PARAM_TEXT, 'Prénom (utilisé seulement si création de compte)'),
+            'userlastname'  => new \core_external\external_value(PARAM_TEXT, 'Nom (utilisé seulement si création de compte)'),
+            'groupname' => new \core_external\external_value(
+                PARAM_TEXT,
+                'Nom du groupe (généré côté Dolibarr, ex. Session_2026-07)'
+            ),
+            'timestart' => new \core_external\external_value(
+                PARAM_INT,
+                'Timestamp Unix de début d\'inscription',
+                VALUE_DEFAULT,
+                0
+            ),
+            'timeend' => new \core_external\external_value(
+                PARAM_INT,
+                'Timestamp Unix de fin d\'inscription',
+                VALUE_DEFAULT,
+                0
+            ),
         ]);
     }
 
+    /**
+     * Exécute la fonction externe.
+     *
+     * @param int $courseid ID du cours Moodle
+     * @param string $useremail E-mail du participant (clé de matching)
+     * @param string $userfirstname Prénom (utilisé seulement si création de compte)
+     * @param string $userlastname Nom (utilisé seulement si création de compte)
+     * @param string $groupname Nom du groupe (généré côté Dolibarr, ex. Session_2026-07)
+     * @param int $timestart Timestamp Unix de début d'inscription
+     * @param int $timeend Timestamp Unix de fin d'inscription
+     * @return array
+     */
     public static function execute($courseid, $useremail, $userfirstname, $userlastname, $groupname, $timestart = 0, $timeend = 0) {
         global $DB, $CFG;
 
         $params = self::validate_parameters(self::execute_parameters(), compact(
-            'courseid', 'useremail', 'userfirstname', 'userlastname', 'groupname', 'timestart', 'timeend'
+            'courseid',
+            'useremail',
+            'userfirstname',
+            'userlastname',
+            'groupname',
+            'timestart',
+            'timeend'
         ));
 
         $context = \context_course::instance($params['courseid']);
@@ -135,15 +188,15 @@ class enrol_user extends \external_api {
                 'groupcreated'      => $groupcreated,
                 'message'           => 'Inscription réalisée avec succès.',
             ];
-
         } catch (\Throwable $e) {
-            // rollback() annule la transaction PUIS relance l'exception :
+            // La méthode rollback() annule la transaction PUIS relance l'exception :
             // sans ce try/catch, le retour structuré ci-dessous n'était
             // jamais atteint et Dolibarr recevait une exception brute.
             try {
                 $transaction->rollback($e);
             } catch (\Throwable $rethrown) {
                 // Attendu : on renvoie l'erreur sous forme structurée.
+                unset($rethrown);
             }
             return [
                 'success'           => false,
@@ -151,8 +204,8 @@ class enrol_user extends \external_api {
                 'usercreated'       => false,
                 'credentialsqueued' => false,
                 'groupid'           => 0,
-                'groupcreated' => false,
-                'message'      => $e->getMessage(),
+                'groupcreated'      => false,
+                'message'           => $e->getMessage(),
             ];
         }
     }
@@ -164,6 +217,7 @@ class enrol_user extends \external_api {
      * (possible avec allowaccountssameemail) : inscrire le mauvais
      * compte serait pire qu'une erreur explicite.
      *
+     * @param string $email Adresse email recherchée
      * @return \stdClass|null
      */
     private static function find_user_by_email(string $email): ?\stdClass {
@@ -192,6 +246,9 @@ class enrol_user extends \external_api {
 
     /**
      * Recherche un groupe par nom sur le cours, le crée s'il n'existe pas.
+     *
+     * @param int $courseid ID du cours
+     * @param string $groupname Nom du groupe
      * @return array{0:int,1:bool} [groupid, groupcreated]
      */
     private static function get_or_create_group(int $courseid, string $groupname): array {
@@ -211,6 +268,9 @@ class enrol_user extends \external_api {
 
     /**
      * Génère un username Moodle valide et unique à partir d'un e-mail.
+     *
+     * @param string $email Adresse email du participant
+     * @return string
      */
     private static function generate_username(string $email): string {
         global $DB;
@@ -229,15 +289,23 @@ class enrol_user extends \external_api {
         return $username;
     }
 
+    /**
+     * Structure de la valeur de retour.
+     *
+     * @return \core_external\external_description
+     */
     public static function execute_returns() {
-        return new \external_single_structure([
-            'success'      => new \external_value(PARAM_BOOL, 'Succès global de l\'opération'),
-            'userid'       => new \external_value(PARAM_INT, 'ID utilisateur Moodle (0 si échec)'),
-            'usercreated'  => new \external_value(PARAM_BOOL, 'Un nouveau compte a-t-il été créé'),
-            'credentialsqueued' => new \external_value(PARAM_BOOL, 'Envoi des identifiants par email programmé (nouveau compte uniquement)'),
-            'groupid'      => new \external_value(PARAM_INT, 'ID du groupe (0 si échec)'),
-            'groupcreated' => new \external_value(PARAM_BOOL, 'Un nouveau groupe a-t-il été créé'),
-            'message'      => new \external_value(PARAM_TEXT, 'Message de succès ou détail d\'erreur'),
+        return new \core_external\external_single_structure([
+            'success'      => new \core_external\external_value(PARAM_BOOL, 'Succès global de l\'opération'),
+            'userid'       => new \core_external\external_value(PARAM_INT, 'ID utilisateur Moodle (0 si échec)'),
+            'usercreated'  => new \core_external\external_value(PARAM_BOOL, 'Un nouveau compte a-t-il été créé'),
+            'credentialsqueued' => new \core_external\external_value(
+                PARAM_BOOL,
+                'Envoi des identifiants par email programmé (nouveau compte uniquement)'
+            ),
+            'groupid'      => new \core_external\external_value(PARAM_INT, 'ID du groupe (0 si échec)'),
+            'groupcreated' => new \core_external\external_value(PARAM_BOOL, 'Un nouveau groupe a-t-il été créé'),
+            'message'      => new \core_external\external_value(PARAM_TEXT, 'Message de succès ou détail d\'erreur'),
         ]);
     }
 }

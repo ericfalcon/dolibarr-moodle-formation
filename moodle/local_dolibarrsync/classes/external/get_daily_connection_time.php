@@ -1,9 +1,23 @@
 <?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
 namespace local_dolibarrsync\external;
 
 defined('MOODLE_INTERNAL') || die();
 
-require_once($CFG->libdir . '/externallib.php');
 require_once($CFG->dirroot . '/local/dolibarrsync/lib.php');
 
 /**
@@ -16,17 +30,38 @@ require_once($CFG->dirroot . '/local/dolibarrsync/lib.php');
  *
  * Nécessite que le plugin de journalisation standard (logstore_standard)
  * soit actif ; sinon retourne found=true avec 0 événement.
+ *
+ * @package    local_dolibarrsync
+ * @copyright  2026 Eric Falcon
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-class get_daily_connection_time extends \external_api {
-
+class get_daily_connection_time extends \core_external\external_api {
+    /**
+     * Paramètres de la fonction externe.
+     *
+     * @return \core_external\external_function_parameters
+     */
     public static function execute_parameters() {
-        return new \external_function_parameters([
-            'courseid'  => new \external_value(PARAM_INT, 'ID du cours Moodle'),
-            'useremail' => new \external_value(PARAM_EMAIL, 'E-mail du participant'),
-            'date'      => new \external_value(PARAM_INT, 'Timestamp Unix de la journée à analyser (0 = aujourd\'hui, serveur Moodle)', VALUE_DEFAULT, 0),
+        return new \core_external\external_function_parameters([
+            'courseid'  => new \core_external\external_value(PARAM_INT, 'ID du cours Moodle'),
+            'useremail' => new \core_external\external_value(PARAM_EMAIL, 'E-mail du participant'),
+            'date' => new \core_external\external_value(
+                PARAM_INT,
+                'Timestamp Unix de la journée à analyser (0 = aujourd\'hui, serveur Moodle)',
+                VALUE_DEFAULT,
+                0
+            ),
         ]);
     }
 
+    /**
+     * Exécute la fonction externe.
+     *
+     * @param int $courseid ID du cours Moodle
+     * @param string $useremail E-mail du participant
+     * @param int $date Timestamp Unix de la journée à analyser (0 = aujourd'hui, serveur Moodle)
+     * @return array
+     */
     public static function execute($courseid, $useremail, $date = 0) {
         global $DB;
 
@@ -38,7 +73,14 @@ class get_daily_connection_time extends \external_api {
 
         $user = $DB->get_record('user', ['email' => $params['useremail'], 'deleted' => 0]);
         if (!$user) {
-            return ['found' => false, 'eventcount' => 0, 'sessioncount' => 0, 'totalseconds' => 0, 'firstaccess' => 0, 'lastaccess' => 0];
+            return [
+                'found' => false,
+                'eventcount' => 0,
+                'sessioncount' => 0,
+                'totalseconds' => 0,
+                'firstaccess' => 0,
+                'lastaccess' => 0,
+            ];
         }
 
         $daystart = $params['date'] > 0 ? usergetmidnight($params['date']) : usergetmidnight(time());
@@ -69,14 +111,31 @@ class get_daily_connection_time extends \external_api {
         ];
     }
 
+    /**
+     * Structure de la valeur de retour.
+     *
+     * @return \core_external\external_description
+     */
     public static function execute_returns() {
-        return new \external_single_structure([
-            'found'        => new \external_value(PARAM_BOOL, 'Utilisateur trouvé sur cette instance'),
-            'eventcount'   => new \external_value(PARAM_INT, 'Nombre d\'événements de log ce jour-là sur ce cours'),
-            'sessioncount' => new \external_value(PARAM_INT, 'Nombre de sessions d\'activité détectées (silences > 20 min = coupure)'),
-            'totalseconds' => new \external_value(PARAM_INT, 'Somme des durées des sessions d\'activité détectées (secondes)'),
-            'firstaccess'  => new \external_value(PARAM_INT, 'Timestamp Unix du premier événement du jour (0 si aucun)'),
-            'lastaccess'   => new \external_value(PARAM_INT, 'Timestamp Unix du dernier événement du jour (0 si aucun)'),
+        return new \core_external\external_single_structure([
+            'found'        => new \core_external\external_value(PARAM_BOOL, 'Utilisateur trouvé sur cette instance'),
+            'eventcount'   => new \core_external\external_value(PARAM_INT, 'Nombre d\'événements de log ce jour-là sur ce cours'),
+            'sessioncount' => new \core_external\external_value(
+                PARAM_INT,
+                'Nombre de sessions d\'activité détectées (silences > 20 min = coupure)'
+            ),
+            'totalseconds' => new \core_external\external_value(
+                PARAM_INT,
+                'Somme des durées des sessions d\'activité détectées (secondes)'
+            ),
+            'firstaccess' => new \core_external\external_value(
+                PARAM_INT,
+                'Timestamp Unix du premier événement du jour (0 si aucun)'
+            ),
+            'lastaccess' => new \core_external\external_value(
+                PARAM_INT,
+                'Timestamp Unix du dernier événement du jour (0 si aucun)'
+            ),
         ]);
     }
 }

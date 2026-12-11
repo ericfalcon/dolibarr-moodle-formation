@@ -1,5 +1,7 @@
 # dolibarr-moodle-formation
 
+[![CI](https://github.com/ericfalcon/dolibarr-moodle-formation/actions/workflows/ci.yml/badge.svg)](https://github.com/ericfalcon/dolibarr-moodle-formation/actions/workflows/ci.yml)
+
 Connecteur de gestion de formation entre **Dolibarr** et **Moodle / IOMAD**.
 
 Ce monorepo contient deux composants indépendants qui communiquent exclusivement via les web services REST de Moodle :
@@ -36,6 +38,26 @@ Le cahier des charges technique complet est disponible dans [`docs/cahier_des_ch
 - [ ] Support IOMAD avancé (Company, licences, reporting par entreprise)
 - [ ] Rollover de session, synchronisation de suppression
 - [ ] Pont EDOF/LHEO
+
+### Tests et intégration continue
+
+Chaque push sur `main` et chaque pull request lancent [GitHub Actions](.github/workflows/ci.yml) :
+
+| Tâche | Contenu |
+|---|---|
+| Dolibarr (PHP 7.4, 8.1, 8.3, 8.4) | syntaxe PHP du module, tests unitaires `tests/dolibarr` (limiteur d'emails, créneau d'émargement, client `MoodleApi`) |
+| Empaquetage | construction des deux zips, vérification que le zip Moodle embarqué correspond aux sources |
+| Moodle 4.5 (PHP 8.1, 8.3) | `moodle-plugin-ci` : syntaxe, norme de codage Moodle, PHPDoc, validation, tests PHPUnit du plugin |
+
+En local :
+
+```bash
+composer install && vendor/bin/phpunit          # tests du module Dolibarr
+```
+
+Les tests du plugin Moodle (`moodle/local_dolibarrsync/tests`) s'exécutent dans une instance Moodle de test (voir la [documentation PHPUnit de Moodle](https://moodledev.io/general/development/tools/phpunit)).
+
+Compatibilité : plugin Moodle **4.2 ou plus récent** (testé sur 4.5 LTS), module Dolibarr PHP 7.4 à 8.4.
 
 ### Build
 

@@ -1,9 +1,20 @@
 <?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
 namespace local_dolibarrsync\external;
-
-defined('MOODLE_INTERNAL') || die();
-
-require_once($CFG->libdir . '/externallib.php');
 
 /**
  * Liste les Companies IOMAD, pour permettre le rattachement d'un tiers
@@ -14,13 +25,26 @@ require_once($CFG->libdir . '/externallib.php');
  * Repose sur la table 'company' d'IOMAD (non-core, moins stable que le
  * cœur Moodle) — retourne une liste vide si IOMAD n'est pas installé,
  * plutôt que de lever une erreur.
+ *
+ * @package    local_dolibarrsync
+ * @copyright  2026 Eric Falcon
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-class get_iomad_companies extends \external_api {
-
+class get_iomad_companies extends \core_external\external_api {
+    /**
+     * Paramètres de la fonction externe.
+     *
+     * @return \core_external\external_function_parameters
+     */
     public static function execute_parameters() {
-        return new \external_function_parameters([]);
+        return new \core_external\external_function_parameters([]);
     }
 
+    /**
+     * Exécute la fonction externe.
+     *
+     * @return array
+     */
     public static function execute() {
         global $CFG, $DB;
 
@@ -48,14 +72,19 @@ class get_iomad_companies extends \external_api {
         return $result;
     }
 
+    /**
+     * Structure de la valeur de retour.
+     *
+     * @return \core_external\external_description
+     */
     public static function execute_returns() {
-        return new \external_multiple_structure(
-            new \external_single_structure([
-                'companyid' => new \external_value(PARAM_INT, 'ID de la Company IOMAD'),
-                'name'      => new \external_value(PARAM_TEXT, 'Nom de la Company'),
-                'shortname' => new \external_value(PARAM_TEXT, 'Nom court'),
-                'city'      => new \external_value(PARAM_TEXT, 'Ville'),
-                'country'   => new \external_value(PARAM_TEXT, 'Pays (code)'),
+        return new \core_external\external_multiple_structure(
+            new \core_external\external_single_structure([
+                'companyid' => new \core_external\external_value(PARAM_INT, 'ID de la Company IOMAD'),
+                'name'      => new \core_external\external_value(PARAM_TEXT, 'Nom de la Company'),
+                'shortname' => new \core_external\external_value(PARAM_TEXT, 'Nom court'),
+                'city'      => new \core_external\external_value(PARAM_TEXT, 'Ville'),
+                'country'   => new \core_external\external_value(PARAM_TEXT, 'Pays (code)'),
             ])
         );
     }

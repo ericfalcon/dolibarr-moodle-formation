@@ -1,7 +1,20 @@
 <?php
-namespace local_dolibarrsync\task;
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
-defined('MOODLE_INTERNAL') || die();
+namespace local_dolibarrsync\task;
 
 /**
  * Envoie leurs identifiants aux comptes créés par enrol_user, dans la
@@ -13,19 +26,30 @@ defined('MOODLE_INTERNAL') || die();
  * d'un coup, ce qui peut dépasser la limite d'un hébergeur de
  * messagerie après une inscription de groupe. Les comptes au-delà du
  * plafond restent en file et partent au passage suivant (chaque minute).
+ *
+ * @package    local_dolibarrsync
+ * @copyright  2026 Eric Falcon
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class send_credentials extends \core\task\scheduled_task {
-
     /** Préférence utilisateur posée par enrol_user sur un compte créé. */
     public const PREFERENCE = 'local_dolibarrsync_sendcredentials';
 
     /** Plafond par défaut si le réglage n'a jamais été enregistré. */
     public const DEFAULT_MAX_PER_MINUTE = 25;
 
+    /**
+     * Nom de la tâche affiché aux administrateurs.
+     *
+     * @return string
+     */
     public function get_name() {
         return get_string('tasksendcredentials', 'local_dolibarrsync');
     }
 
+    /**
+     * Envoie les identifiants des comptes en attente, dans la limite du plafond.
+     */
     public function execute() {
         global $DB;
 

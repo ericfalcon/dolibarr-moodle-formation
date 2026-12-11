@@ -1,9 +1,20 @@
 <?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
 namespace local_dolibarrsync\external;
-
-defined('MOODLE_INTERNAL') || die();
-
-require_once($CFG->libdir . '/externallib.php');
 
 /**
  * Retourne les informations détaillées d'un cours Moodle donné : nom
@@ -11,15 +22,29 @@ require_once($CFG->libdir . '/externallib.php');
  * ou avec lesquelles il est partagé (table 'company_course' d'IOMAD).
  * Utilisée pour afficher plus qu'un simple ID de cours sur la fiche
  * formation côté Dolibarr.
+ *
+ * @package    local_dolibarrsync
+ * @copyright  2026 Eric Falcon
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-class get_course_info extends \external_api {
-
+class get_course_info extends \core_external\external_api {
+    /**
+     * Paramètres de la fonction externe.
+     *
+     * @return \core_external\external_function_parameters
+     */
     public static function execute_parameters() {
-        return new \external_function_parameters([
-            'courseid' => new \external_value(PARAM_INT, 'ID du cours Moodle'),
+        return new \core_external\external_function_parameters([
+            'courseid' => new \core_external\external_value(PARAM_INT, 'ID du cours Moodle'),
         ]);
     }
 
+    /**
+     * Exécute la fonction externe.
+     *
+     * @param int $courseid ID du cours Moodle
+     * @return array
+     */
     public static function execute($courseid) {
         global $CFG, $DB;
 
@@ -62,17 +87,22 @@ class get_course_info extends \external_api {
         ];
     }
 
+    /**
+     * Structure de la valeur de retour.
+     *
+     * @return \core_external\external_description
+     */
     public static function execute_returns() {
-        return new \external_single_structure([
-            'found'        => new \external_value(PARAM_BOOL, 'Cours trouvé'),
-            'fullname'     => new \external_value(PARAM_TEXT, 'Nom complet du cours'),
-            'shortname'    => new \external_value(PARAM_TEXT, 'Nom court du cours'),
-            'categoryname' => new \external_value(PARAM_TEXT, 'Nom de catégorie Moodle'),
-            'companies'    => new \external_multiple_structure(
-                new \external_single_structure([
-                    'companyid' => new \external_value(PARAM_INT, 'ID de la Company IOMAD'),
-                    'name'      => new \external_value(PARAM_TEXT, 'Nom de la Company'),
-                    'shortname' => new \external_value(PARAM_TEXT, 'Nom court de la Company'),
+        return new \core_external\external_single_structure([
+            'found'        => new \core_external\external_value(PARAM_BOOL, 'Cours trouvé'),
+            'fullname'     => new \core_external\external_value(PARAM_TEXT, 'Nom complet du cours'),
+            'shortname'    => new \core_external\external_value(PARAM_TEXT, 'Nom court du cours'),
+            'categoryname' => new \core_external\external_value(PARAM_TEXT, 'Nom de catégorie Moodle'),
+            'companies'    => new \core_external\external_multiple_structure(
+                new \core_external\external_single_structure([
+                    'companyid' => new \core_external\external_value(PARAM_INT, 'ID de la Company IOMAD'),
+                    'name'      => new \core_external\external_value(PARAM_TEXT, 'Nom de la Company'),
+                    'shortname' => new \core_external\external_value(PARAM_TEXT, 'Nom court de la Company'),
                 ]),
                 'Companies IOMAD propriétaires ou partagées sur ce cours (vide si pas IOMAD)'
             ),

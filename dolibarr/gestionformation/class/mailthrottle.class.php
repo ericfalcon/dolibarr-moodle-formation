@@ -47,7 +47,7 @@ class FormationMailThrottle
      */
     public function acquire(int $maxwaitseconds, string $contexte = ''): bool
     {
-        $deadline = time() + max(0, $maxwaitseconds);
+        $deadline = $this->now() + max(0, $maxwaitseconds);
 
         while (true) {
             $wait = $this->secondsUntilSlot();
@@ -55,13 +55,13 @@ class FormationMailThrottle
                 $this->record($contexte);
                 return true;
             }
-            if (time() + $wait > $deadline) {
+            if ($this->now() + $wait > $deadline) {
                 return false;
             }
             if (function_exists('set_time_limit')) {
                 @set_time_limit(0);
             }
-            sleep($wait);
+            $this->pause($wait);
         }
     }
 
@@ -70,7 +70,7 @@ class FormationMailThrottle
      */
     public function secondsUntilSlot(): int
     {
-        $now = time();
+        $now = $this->now();
         $since = $now - self::WINDOW_SECONDS;
 
         // Le plus ancien des $limit envois les plus récents de la fenêtre :
@@ -95,11 +95,31 @@ class FormationMailThrottle
     }
 
     /**
+     * Heure courante (surchargée dans les tests).
+     *
+     * @return int Timestamp Unix
+     */
+    protected function now(): int
+    {
+        return time();
+    }
+
+    /**
+     * Attente (surchargée dans les tests).
+     *
+     * @param int $seconds
+     */
+    protected function pause(int $seconds): void
+    {
+        sleep($seconds);
+    }
+
+    /**
      * Enregistre un envoi et purge les entrées de plus d'une heure.
      */
     protected function record(string $contexte): void
     {
-        $now = time();
+        $now = $this->now();
         $sql = 'INSERT INTO ' . MAIN_DB_PREFIX . 'formation_mail_log (date_envoi, contexte)';
         $sql .= ' VALUES (' . (int) $now . ", '" . $this->db->escape(dol_trunc($contexte, 32, 'right', 'UTF-8', 1)) . "')";
         if (!$this->db->query($sql)) {
