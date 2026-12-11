@@ -37,6 +37,6 @@ ZIP_NAME="local_dolibarrsync-${VERSION}.zip"
 ZIP_PATH="$DIST_DIR/$ZIP_NAME"
 
 rm -f "$ZIP_PATH"
-(cd "$TMP_DIR" && zip -rq "$ZIP_PATH" local_dolibarrsync -x '*.DS_Store')
+(cd "$TMP_DIR" && zip -rq "$ZIP_PATH" local_dolibarrsync -x '*.DS_Store' 'local_dolibarrsync/phpunit.xml')
 
 echo "OK : $ZIP_PATH généré (version $VERSION)"
