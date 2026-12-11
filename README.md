@@ -71,3 +71,7 @@ Deux scripts d'empaquetage, voir [`scripts/README.md`](./scripts/README.md) — 
 ## Auteur
 
 Eric Falcon — [passionanimation.fr](https://passionanimation.fr)
+
+## Licence
+
+Distribué sous licence [GNU GPL v3 ou ultérieure](./LICENSE) (GPL-3.0-or-later), comme Moodle et Dolibarr.
