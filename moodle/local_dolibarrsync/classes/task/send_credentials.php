@@ -66,11 +66,11 @@ class send_credentials extends \core\task\scheduled_task {
                        u.mnethostid, u.mailformat, u.username, u.lang, $namefields
                   FROM {user} u
                   JOIN {user_preferences} p ON p.userid = u.id
-                 WHERE p.name = :pref AND p.value = '1'
+                 WHERE p.name = :pref AND " . $DB->sql_compare_text('p.value') . " = :value
                        AND u.email <> '' AND u.deleted = 0 AND u.suspended = 0
                        AND u.auth <> 'nologin'
               ORDER BY p.id ASC";
-        $users = $DB->get_records_sql($sql, ['pref' => self::PREFERENCE], 0, $limit);
+        $users = $DB->get_records_sql($sql, ['pref' => self::PREFERENCE, 'value' => '1'], 0, $limit);
 
         $sent = 0;
         foreach ($users as $user) {
@@ -85,7 +85,11 @@ class send_credentials extends \core\task\scheduled_task {
             }
         }
 
-        $pending = $DB->count_records('user_preferences', ['name' => self::PREFERENCE, 'value' => '1']);
+        $pending = $DB->count_records_select(
+            'user_preferences',
+            'name = :pref AND ' . $DB->sql_compare_text('value') . ' = :value',
+            ['pref' => self::PREFERENCE, 'value' => '1']
+        );
         mtrace("local_dolibarrsync: $sent email(s) d'identifiants envoyé(s) (plafond $limit/min), $pending en attente.");
     }
 }

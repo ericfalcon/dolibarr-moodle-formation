@@ -75,7 +75,7 @@ class AttestationBuilder
         $pdf->AddPage();
         $pdf->SetFont('', '', 10);
 
-        $orgname = !empty($mysoc->name) ? $mysoc->name : $conf->global->MAIN_INFO_SOCIETE_NOM;
+        $orgname = !empty($mysoc->name) ? $mysoc->name : getDolGlobalString('MAIN_INFO_SOCIETE_NOM');
         $siret = !empty($mysoc->idprof1) ? $mysoc->idprof1 : (!empty($mysoc->siret) ? $mysoc->siret : '');
         $nda = getDolGlobalString('MOODLESYNC_NDA');
         $today = dol_print_date(dol_now(), 'day');

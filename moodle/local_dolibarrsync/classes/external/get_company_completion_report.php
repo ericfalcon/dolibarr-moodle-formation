@@ -77,7 +77,7 @@ class get_company_completion_report extends \core_external\external_api {
 
         $course = get_course($params['courseid']);
         $completion = new \completion_info($course);
-        $completionenabled = $completion->is_enabled($course);
+        $completionenabled = $completion->is_enabled();
 
         $result = [];
         foreach ($users as $u) {

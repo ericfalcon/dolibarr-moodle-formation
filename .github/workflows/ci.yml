@@ -66,7 +66,7 @@ jobs:
     runs-on: ubuntu-24.04
     services:
       postgres:
-        image: postgres:16
+        image: postgres:17
         env:
           POSTGRES_USER: postgres
           POSTGRES_HOST_AUTH_METHOD: trust
@@ -85,6 +85,10 @@ jobs:
             moodle-branch: MOODLE_405_STABLE
           - php: '8.3'
             moodle-branch: MOODLE_405_STABLE
+          - php: '8.3'
+            moodle-branch: MOODLE_503_STABLE
+          - php: '8.4'
+            moodle-branch: MOODLE_503_STABLE
     steps:
       - uses: actions/checkout@v4
         with:
@@ -133,3 +137,94 @@ jobs:
       - name: Tests PHPUnit
         if: ${{ !cancelled() }}
         run: moodle-plugin-ci phpunit --fail-on-warning
+
+  integration:
+    name: Intégration Dolibarr ${{ matrix.dolibarr }} ↔ Moodle ${{ matrix.moodle }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { dolibarr: '18', moodle: '4.5', moodle-branch: MOODLE_405_STABLE }
+          - { dolibarr: '21', moodle: '4.5', moodle-branch: MOODLE_405_STABLE }
+          - { dolibarr: '22', moodle: '5.1', moodle-branch: MOODLE_501_STABLE }
+          - { dolibarr: '23', moodle: '5.2', moodle-branch: MOODLE_502_STABLE }
+          - { dolibarr: '24', moodle: '5.3', moodle-branch: MOODLE_503_STABLE }
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      DOLIBARR_URL: http://127.0.0.1:8080
+      MOODLE_URL: http://127.0.0.1:8081
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pgsql, zip, gd, soap, intl, sodium, imap
+          ini-values: max_input_vars=5000, memory_limit=512M
+          coverage: none
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Télécharger Dolibarr et Moodle
+        run: |
+          tag=$(git ls-remote --tags --refs https://github.com/Dolibarr/dolibarr "refs/tags/${{ matrix.dolibarr }}.*" \
+            | sed 's#.*refs/tags/##' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
+          echo "Dolibarr $tag"
+          git clone -q --depth 1 --branch "$tag" https://github.com/Dolibarr/dolibarr "$RUNNER_TEMP/dolibarr"
+          git clone -q --depth 1 --branch ${{ matrix.moodle-branch }} https://github.com/moodle/moodle "$RUNNER_TEMP/moodle"
+          # Depuis Moodle 5.1, les dépendances PHP ne sont plus livrées avec le code.
+          if [ -d "$RUNNER_TEMP/moodle/public" ]; then
+            (cd "$RUNNER_TEMP/moodle" && composer install -q --no-dev --no-interaction --prefer-dist)
+          fi
+
+      - name: Navigateur de test
+        working-directory: tests/integration
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+
+      - name: Installer Dolibarr et déployer le module depuis son zip
+        run: |
+          bash scripts/build_dolibarr_module.sh
+          bash tests/integration/install_dolibarr.sh "$RUNNER_TEMP/dolibarr" 8080 dolibarr dist/module_gestionformation-*.zip
+
+      - name: Parcours de l'interface Dolibarr
+        run: node tests/integration/dolibarr_ui.js "$DOLIBARR_URL"
+
+      - name: Installer Moodle et le plugin, configurer le service web
+        run: |
+          bash tests/integration/install_moodle.sh "$RUNNER_TEMP/moodle" 8081 moodle moodle/local_dolibarrsync "$RUNNER_TEMP/moodle.env"
+          cat "$RUNNER_TEMP/moodle.env" >> "$GITHUB_ENV"
+
+      - name: Scénario de bout en bout Dolibarr ↔ Moodle
+        run: |
+          # La formation présentielle des données de test devient mixte, liée au cours Moodle.
+          psql -d dolibarr -c "UPDATE llx_formation SET modalite = 'mixte', fk_moodle_course = $MOODLE_COURSE WHERE rowid = 1"
+          node tests/integration/e2e.js "$DOLIBARR_URL" "$MOODLE_URL" "$MOODLE_TOKEN" moodle "$MOODLE_COURSE"
+
+      - name: Journaux des serveurs
+        if: failure()
+        run: |
+          tail -n 100 "$RUNNER_TEMP/dolibarr/php-server.log" || true
+          tail -n 100 "$RUNNER_TEMP"/dolibarr/documents/dolibarr.log || true
+          [ -n "${MOODLE_LOG:-}" ] && tail -n 100 "$MOODLE_LOG" || true

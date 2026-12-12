@@ -51,7 +51,8 @@ Chaque push sur `main` et chaque pull request lancent [GitHub Actions](.github/w
 |---|---|
 | Dolibarr (PHP 7.4, 8.1, 8.3, 8.4) | syntaxe PHP du module, tests unitaires `tests/dolibarr` (limiteur d'emails, créneau d'émargement, client `MoodleApi`, BPF, éditeur LHEO, fichiers de langue fr_FR / en_US) |
 | Empaquetage | construction des deux zips, vérification que le zip Moodle embarqué correspond aux sources |
-| Moodle 4.5 (PHP 8.1, 8.3) | `moodle-plugin-ci` : syntaxe, norme de codage Moodle, PHPDoc, validation, tests PHPUnit du plugin |
+| Moodle 4.5 (PHP 8.1, 8.3) et 5.3 (PHP 8.3, 8.4) | `moodle-plugin-ci` : syntaxe, norme de codage Moodle, PHPDoc, validation, tests PHPUnit du plugin |
+| Intégration : Dolibarr 18 ↔ Moodle 4.5, 21 ↔ 4.5, 22 ↔ 5.1, 23 ↔ 5.2, 24 ↔ 5.3 | installation réelle des deux logiciels (dernière version de chaque branche, PostgreSQL 17), déploiement du module depuis son zip, parcours de l'interface dans Chromium (pages, BPF, export CSV, inscriptions, reconduction, PDF, éditeur LHEO), puis scénario de bout en bout : inscriptions et désinscriptions synchronisées, suspension et réactivation du compte Moodle. Voir [tests/integration](tests/integration/README.md) |
 
 En local :
 
@@ -61,7 +62,7 @@ composer install && vendor/bin/phpunit          # tests du module Dolibarr
 
 Les tests du plugin Moodle (`moodle/local_dolibarrsync/tests`) s'exécutent dans une instance Moodle de test (voir la [documentation PHPUnit de Moodle](https://moodledev.io/general/development/tools/phpunit)).
 
-Compatibilité : plugin Moodle **4.2 ou plus récent** (testé sur 4.5 LTS), module Dolibarr **18 ou plus récent** (testé sur 18 et 21), PHP 7.4 à 8.4.
+Compatibilité : plugin Moodle **4.2 ou plus récent** (testé sur 4.5 LTS, 5.1, 5.2 et 5.3), module Dolibarr **18 ou plus récent** (testé sur 18, 21, 22, 23 et 24), PHP 7.4 à 8.4.
 
 Diffusion du module sur DoliStore : voir [`docs/dolistore/fiche.md`](docs/dolistore/fiche.md).
 

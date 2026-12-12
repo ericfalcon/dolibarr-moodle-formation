@@ -21,6 +21,7 @@ defined('MOODLE_INTERNAL') || die();
 global $CFG;
 require_once($CFG->dirroot . '/local/dolibarrsync/lib.php');
 
+#[\PHPUnit\Framework\Attributes\CoversFunction('local_dolibarrsync_compute_session_stats')]
 /**
  * Tests du calcul du temps de connexion par sessions d'activité.
  *

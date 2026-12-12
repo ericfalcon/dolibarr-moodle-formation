@@ -16,6 +16,7 @@
 
 namespace local_dolibarrsync\task;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\local_dolibarrsync\task\send_credentials::class)]
 /**
  * Tests de la tâche d'envoi plafonné des identifiants.
  *

@@ -20,6 +20,7 @@ use core_privacy\local\metadata\collection;
 use core_privacy\local\request\writer;
 use local_dolibarrsync\task\send_credentials;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\local_dolibarrsync\privacy\provider::class)]
 /**
  * Tests de l'API Privacy.
  *

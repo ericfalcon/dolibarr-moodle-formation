@@ -23,6 +23,7 @@ defined('MOODLE_INTERNAL') || die();
 global $CFG;
 require_once($CFG->dirroot . '/webservice/tests/helpers.php');
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\local_dolibarrsync\external\enrol_user::class)]
 /**
  * Tests de la fonction externe enrol_user.
  *

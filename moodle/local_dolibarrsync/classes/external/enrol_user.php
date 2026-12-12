@@ -115,8 +115,7 @@ class enrol_user extends \core_external\external_api {
                 $newuser->mnethostid = $CFG->mnet_localhost_id;
                 $newuser->password  = generate_password(12);
 
-                require_once($CFG->dirroot . '/user/lib.php');
-                $newuser->id = user_create_user($newuser, true, false);
+                $newuser->id = \local_dolibarrsync\compat::create_user($newuser, true, false);
                 $user = $DB->get_record('user', ['id' => $newuser->id]);
                 $usercreated = true;
 

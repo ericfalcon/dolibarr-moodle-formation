@@ -1,9 +1,9 @@
 {
-  "version": "0.16.0",
-  "build": 2026121103,
+  "version": "0.16.1",
+  "build": 2026121104,
   "min_moodle": "4.2",
   "min_iomad": "4.2",
   "release_date": "2026-12-11",
-  "zip_filename": "local_dolibarrsync-0.16.0.zip",
+  "zip_filename": "local_dolibarrsync-0.16.1.zip",
   "changelog_file": "changelog.md"
 }

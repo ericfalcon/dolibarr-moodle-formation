@@ -72,17 +72,17 @@ class get_enrolment_status extends \core_external\external_api {
         $completion = new \completion_info($course);
         $completed = $completion->is_course_complete($user->id);
 
-        $ccompl = $DB->get_record('course_completions', ['course' => $courseid, 'userid' => $user->id]);
+        $ccompl = $DB->get_record('course_completions', ['course' => $params['courseid'], 'userid' => $user->id]);
         $timecompleted = $ccompl->timecompleted ?? 0;
 
         $lastaccess = $DB->get_field(
             'user_lastaccess',
             'timeaccess',
-            ['courseid' => $courseid, 'userid' => $user->id]
+            ['courseid' => $params['courseid'], 'userid' => $user->id]
         ) ?: 0;
 
         $progress = 0;
-        if ($completion->is_enabled($course)) {
+        if ($completion->is_enabled()) {
             $progress = (int) round(\core_completion\progress::get_course_progress_percentage($course, $user->id) ?? 0);
         }
 

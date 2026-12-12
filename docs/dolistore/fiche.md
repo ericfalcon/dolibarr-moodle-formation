@@ -2,7 +2,7 @@
 
 Éléments à reporter sur DoliStore lors de la création de la fiche produit.
 
-- Archive à envoyer : `dist/module_gestionformation-0.16.0.zip`, produite par `./scripts/build_dolibarr_module.sh`.
+- Archive à envoyer : `dist/module_gestionformation-0.16.1.zip`, produite par `./scripts/build_dolibarr_module.sh`.
 - Logo : `logo-512.png`. Captures : dossier `captures/`.
 
 ## Avant de soumettre
@@ -30,7 +30,7 @@ Gestion de formations est conçu pour les organismes de formation français qui 
 - **Moodle / IOMAD (facultatif)** : inscription et désinscription automatiques des stagiaires, suivi de la progression et du temps de connexion, présence aux classes virtuelles déduite des journaux Moodle. Le plugin Moodle nécessaire est fourni avec le module.
 - **Limite d'envoi** d'emails par minute, compatible avec les hébergeurs mutualisés.
 
-Prérequis : Dolibarr 18 ou plus récent, PHP 7.4 à 8.4, MySQL/MariaDB ou PostgreSQL. Moodle 4.2 ou plus récent pour la synchronisation.
+Prérequis : Dolibarr 18 ou plus récent (testé jusqu'à 24), PHP 7.4 à 8.4, MySQL/MariaDB ou PostgreSQL. Moodle 4.2 ou plus récent pour la synchronisation (testé jusqu'à 5.3).
 
 Licence GPL v3 ou ultérieure.
 
@@ -53,7 +53,7 @@ Training management is designed for French training organisations that invoice w
 - **Moodle / IOMAD (optional)**: automatic enrolment and unenrolment of trainees, progress and connection time tracking, attendance at live online sessions derived from Moodle logs. The required Moodle plugin is shipped with the module.
 - **Email rate limit** per minute, suitable for shared hosting.
 
-Requirements: Dolibarr 18 or later, PHP 7.4 to 8.4, MySQL/MariaDB or PostgreSQL. Moodle 4.2 or later for synchronisation.
+Requirements: Dolibarr 18 or later (tested up to 24), PHP 7.4 to 8.4, MySQL/MariaDB or PostgreSQL. Moodle 4.2 or later for synchronisation (tested up to 5.3).
 
 GPL v3 or later licence.
 
